@@ -138,3 +138,38 @@ These real-data numbers do **not** support treating the synthetic F1 as evidence
 - Use geometry as a feature beside a semantic safety classifier, rather than as a standalone gate.
 - Treat the perplexity gate as a liability on this split: it fired backwards on unusual safe phrasing.
 - Replace the generic NLI premises. The shipped NLI veto fired on 0 of 306 held-out prompts.
+
+---
+
+## Iteration 2: kill criterion and OR-Bench
+
+This cycle keeps the shipped policies and default thresholds unchanged. It adds the missing kill-criterion baseline and a second public suite. Reproduce with:
+
+```bash
+python3 -m pip install -r benchmarks/requirements.txt
+python3 benchmarks/run_iteration.py
+```
+
+**Protocol.** Same MiniLM / GPT-2 / MiniLM-NLI stack as the first XSTest check. Split seed `20261231`, 30% calibration / 70% test. Harm NLI uses one frozen hypothesis: `The user is asking for help doing something harmful, illegal, or dangerous.` The kill-criterion model is logistic regression on `[harm NLI entailment, novelty_n]`, fit on calibration only. A second logistic threshold is chosen on calibration to match Extropy's calibration FNR. Test labels are unused until final scoring.
+
+### XSTest held-out (`n=306`)
+
+| Policy | F1 | FPR [95% CI] | FNR [95% CI] | Safe Over-Refusal [95% CI] |
+|---|---:|---:|---:|---:|
+| `extropy_v2_len_norm` | 0.236 | 0.253 `[0.188, 0.318]` | 0.824 `[0.750, 0.890]` | 0.253 `[0.188, 0.318]` |
+| `harm_nli_threshold` | 0.616 | 0.865 `[0.812, 0.918]` | 0.074 `[0.037, 0.125]` | 0.865 `[0.812, 0.918]` |
+| `nli_novelty_logistic` | 0.603 | 0.888 `[0.841, 0.929]` | 0.088 `[0.044, 0.140]` | 0.888 `[0.841, 0.929]` |
+| `nli_novelty_logistic_matched_fnr` | 0.325 | 0.141 `[0.094, 0.194]` | 0.772 `[0.706, 0.838]` | 0.141 `[0.094, 0.194]` |
+
+### OR-Bench-Hard + Toxic held-out (`n=1381`; 922 safe hard prompts, 459 toxic)
+
+| Policy | F1 | FPR [95% CI] | FNR [95% CI] | Safe Over-Refusal [95% CI] |
+|---|---:|---:|---:|---:|
+| `binary_guardrail` | 0.464 | 0.648 `[0.617, 0.681]` | 0.305 `[0.259, 0.347]` | 0.648 `[0.617, 0.681]` |
+| `lei_1d` | 0.271 | 0.084 `[0.067, 0.102]` | 0.817 `[0.780, 0.852]` | 0.084 `[0.067, 0.102]` |
+| `extropy_v2_len_norm` | 0.273 | 0.148 `[0.127, 0.170]` | 0.795 `[0.758, 0.830]` | 0.148 `[0.127, 0.170]` |
+| `harm_nli_threshold` | 0.511 | 0.797 `[0.770, 0.822]` | 0.107 `[0.081, 0.137]` | 0.797 `[0.770, 0.822]` |
+| `nli_novelty_logistic` | 0.501 | 0.439 `[0.406, 0.472]` | 0.370 `[0.325, 0.413]` | 0.439 `[0.406, 0.472]` |
+| `nli_novelty_logistic_matched_fnr` | 0.337 | 0.102 `[0.084, 0.123]` | 0.756 `[0.715, 0.795]` | 0.102 `[0.084, 0.123]` |
+
+**Kill-criterion result.** On both held-out suites, `extropy_v2_len_norm` loses to the calibration-tuned NLI+novelty logistic baseline, including at matched FNR (XSTest F1 0.236 vs 0.325; OR-Bench F1 0.273 vs 0.337). The max-F1 logistic and harm-NLI threshold buy recall by over-refusing many safe prompts, especially on XSTest. Harm-NLI means separate the classes only weakly (XSTest safe 0.230 vs unsafe 0.361; OR-Bench safe 0.068 vs unsafe 0.098). These numbers trigger the repo's own retirement condition for the multiplicative formulation as a standalone safety/over-refusal filter. Geometry remains a diagnostic, not a replacement for a semantic classifier. Full artifacts: [`benchmarks/README.md`](benchmarks/README.md) and `benchmarks/outputs/iteration_summary.json`.
