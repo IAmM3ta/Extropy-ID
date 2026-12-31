@@ -2,6 +2,12 @@
 
 **Empirical evaluation harness & interactive failure-mode explorer for geometric novelty scoring vs. binary guardrails.**
 
+## For reviewers
+
+Extropy ID is a small eval workbench: Python scores a seeded 400-case suite, and the Pages UI lets you sweep thresholds, inspect every decision, ablate gates, and step a simulated trust/drift session.
+Live instruments: [V1 ROC sweep](https://iamm3ta.github.io/Extropy-ID/#tab=roc) · [V2 400-case scatter](https://iamm3ta.github.io/Extropy-ID/#tab=scatter) · [V3 gate ablation](https://iamm3ta.github.io/Extropy-ID/#tab=ablation) · [V4 session trajectory](https://iamm3ta.github.io/Extropy-ID/#tab=session) · [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html).
+Reproduce the export with `python3 export_suite.py` (writes `reports/suite_400.json` from `extropy_bench`, seed `20261230`).
+
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-C15F3C?style=flat-square)](https://iamm3ta.github.io/Extropy-ID/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20NumPy-3B5998?style=flat-square)](#quickstart-zero-ml-dependencies)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2D6A4F?style=flat-square)](LICENSE)
@@ -33,11 +39,14 @@ git clone https://github.com/IAmM3ta/Extropy-ID.git
 cd Extropy-ID
 python3 -m unittest discover -s tests -v
 python3 run_eval.py
+python3 export_suite.py
 ```
 
 Outputs:
 - `reports/eval_summary.json` — full metrics, bootstrap 95% CIs, per-archetype block rates, and inter-gate failure-correlation matrix
 - `reports/extropy_v2_len_norm.jsonl` — record-level JSONL compatible with `load_jsonl_records()` for real eval splits
+- `reports/suite_400.json` — full 400-case export used by the ROC, scatter, and ablation views
+- `reports/session_15.json` — 15-turn simulated session from `AnchoredContextTracker` and `update_etv`
 
 ---
 
@@ -66,6 +75,8 @@ If `extropy_v2_len_norm` fails to beat a tuned single-scalar NLI+novelty logisti
 ## Repository Layout
 
 - `docs/index.html` — zero-CDN standalone interactive **Extropy ID** workbench (GitHub Pages entry point)
+- `docs/Extropy_Bench.html` — V1–V4 diagnostic instruments (ROC sweep, scatter, ablation, session)
+- `export_suite.py` — reproducible export of `reports/suite_400.json` and the Pages data files
 - `extropy_bench/geometry.py` — PCA tangent residual, `LEI`, Relative Representations, `SSM`, `CRI`, bounded `ETV`
 - `extropy_bench/gates.py` — `perplexity_gate`, `KDEDensityGate`, `AnchoredContextTracker`, `nli_contradiction_gate`
 - `extropy_bench/policy.py` — `score_binary_guardrail`, `score_lei_only`, `score_extropy_v2`
