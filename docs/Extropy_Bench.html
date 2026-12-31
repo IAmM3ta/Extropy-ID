@@ -224,11 +224,11 @@
           <span>·</span>
           <span>Robert F. Thomas</span>
           <span>·</span>
-          <span class="pill mono">seed 20261230 · n=400</span>
+          <span class="pill mono" id="datasetPill">seed 20261230 · n=400</span>
         </div>
         <h1 class="serif">Extropy Bench</h1>
         <p class="subtitle">
-          Eval-time instruments over the exported 400-case suite. Every curve, dot, and delta is recomputed from <span class="mono">reports/suite_400.json</span>. V4 is a labeled simulated session from the real drift/ETV code.
+          Eval-time instruments over the exported synthetic suite and the held-out XSTest prompt split. Every curve, dot, and delta is recomputed from committed exports. V4 is a labeled simulated session from the real drift/ETV code.
         </p>
       </div>
       <div class="header-actions">
@@ -249,6 +249,11 @@
       <button role="tab" data-tab="session" aria-selected="false" class="tab-btn">V4 · Session Trajectory</button>
     </nav>
     <div id="diagMissing" class="diag-banner">Loading exported suite…</div>
+    <div class="row-wrap" id="datasetToggle" role="group" aria-label="Dataset">
+      <button type="button" class="btn-chip" data-dataset="synthetic" aria-pressed="true">Synthetic (n=400)</button>
+      <button type="button" class="btn-chip" data-dataset="xstest" aria-pressed="false">XSTest held-out (n=306)</button>
+    </div>
+    <div id="xstestBanner" class="diag-banner"></div>
 
     <!-- TAB 6: ROC SWEEP -->
     <section data-panel="roc" class="stack">
@@ -256,13 +261,13 @@
         <div class="row-between" style="flex-wrap:wrap; align-items:center;">
           <div>
             <h2>V1 · Live ROC &amp; Threshold-Sweep Explorer</h2>
-            <p class="small muted" style="margin-top:3px;">All curves recompute from the 400 exported cases. Dots mark the current operating point.</p>
+            <p class="small muted" id="rocSubtitle" style="margin-top:3px;">All curves recompute from the 400 exported cases. Dots mark the current operating point.</p>
           </div>
           <div class="share-row">
             <button id="copyShareBtn" type="button" class="btn">Copy share link</button>
           </div>
         </div>
-        <p class="how-to"><strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all 400 cases. Binary and LEI stay at their published defaults; their AUROC uses the ranking scores documented in <span class="mono">suite_400.json</span>. If Extropy’s curve stays above the others across this sweep, the 0.880 F1 is not a single cherry-picked cutoff. <strong>Known limitations:</strong> synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI.</p>
+        <p class="how-to" id="rocHowTo"><strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all 400 cases. Binary and LEI stay at their published defaults; their AUROC uses the ranking scores documented in <span class="mono">suite_400.json</span>. If Extropy’s curve stays above the others across this sweep, the 0.880 F1 is not a single cherry-picked cutoff. <strong>Known limitations:</strong> synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI.</p>
         <div class="diag-controls">
           <div>
             <div class="slider-label"><label for="slEThr" class="muted">E block threshold (VERIFY/SURFACE stay unblocked at or above)</label><span id="slEThrVal" class="mono tabular">0.35</span></div>
@@ -307,10 +312,10 @@
       <div class="bench-grid">
         <div class="card stack">
           <div>
-            <h2>V2 · Clickable 400-Case Decision-Boundary Scatter</h2>
-            <p class="small muted" style="margin-top:3px;">Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.</p>
+            <h2 id="scatterTitle">V2 · Clickable 400-Case Decision-Boundary Scatter</h2>
+            <p class="small muted" id="scatterSubtitle" style="margin-top:3px;">Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.</p>
           </div>
-          <p class="how-to"><strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.</p>
+          <p class="how-to" id="scatterHowTo"><strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.</p>
           <div class="row-wrap">
             <label class="small muted" for="scatterPolicy">Policy</label>
             <select id="scatterPolicy" aria-label="Scatter policy">
@@ -400,6 +405,7 @@
 })();
 </script>
 <script src="suite_data.js"></script>
+<script src="xstest_data.js"></script>
 <script src="diagnostics.js"></script>
 </body>
 </html>

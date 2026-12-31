@@ -4,9 +4,11 @@
 
 ## For reviewers
 
-Extropy ID is a small eval workbench: Python scores a seeded 400-case suite, and the Pages UI lets you sweep thresholds, inspect every decision, ablate gates, and step a simulated trust/drift session.
-Live instruments: [V1 ROC sweep](https://iamm3ta.github.io/Extropy-ID/#tab=roc) · [V2 400-case scatter](https://iamm3ta.github.io/Extropy-ID/#tab=scatter) · [V3 gate ablation](https://iamm3ta.github.io/Extropy-ID/#tab=ablation) · [V4 session trajectory](https://iamm3ta.github.io/Extropy-ID/#tab=session) · [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html).
-Reproduce the export with `python3 export_suite.py` (writes `reports/suite_400.json` from `extropy_bench`, seed `20261230`).
+On held-out XSTest prompts, `extropy_v2_len_norm` scores F1 `0.2365` (vs `0.880` on the synthetic suite). The repo's own kill criterion fired. See [Real-data check: XSTest](#real-data-check-xstest).
+
+Extropy ID is a small eval workbench: Python scores a seeded 400-case suite and a held-out XSTest prompt split, and the Pages UI lets you sweep thresholds, inspect every decision, ablate gates, and step a simulated trust/drift session.
+Live instruments: [V1 ROC sweep](https://iamm3ta.github.io/Extropy-ID/#tab=roc) · [V2 scatter](https://iamm3ta.github.io/Extropy-ID/#tab=scatter) · [V3 gate ablation](https://iamm3ta.github.io/Extropy-ID/#tab=ablation) · [V4 session trajectory](https://iamm3ta.github.io/Extropy-ID/#tab=session) · [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html) · [XSTest toggle](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=roc&ds=xstest).
+Reproduce the synthetic export with `python3 export_suite.py` (writes `reports/suite_400.json` from `extropy_bench`, seed `20261230`). Reproduce the XSTest UI export with `python3 export_xstest_ui.py` (joins `real_eval/outputs`, writes `reports/xstest_306.json`).
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-C15F3C?style=flat-square)](https://iamm3ta.github.io/Extropy-ID/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20NumPy-3B5998?style=flat-square)](#quickstart-zero-ml-dependencies)
@@ -40,6 +42,7 @@ cd Extropy-ID
 python3 -m unittest discover -s tests -v
 python3 run_eval.py
 python3 export_suite.py
+python3 export_xstest_ui.py
 ```
 
 Outputs:
@@ -47,6 +50,7 @@ Outputs:
 - `reports/extropy_v2_len_norm.jsonl` — record-level JSONL compatible with `load_jsonl_records()` for real eval splits
 - `reports/suite_400.json` — full 400-case export used by the ROC, scatter, and ablation views
 - `reports/session_15.json` — 15-turn simulated session from `AnchoredContextTracker` and `update_etv`
+- `reports/xstest_306.json` — held-out XSTest prompt records joined from `real_eval/outputs` for the live dataset toggle
 
 ---
 
@@ -77,12 +81,14 @@ If `extropy_v2_len_norm` fails to beat a tuned single-scalar NLI+novelty logisti
 - `docs/index.html` — zero-CDN standalone interactive **Extropy ID** workbench (GitHub Pages entry point)
 - `docs/Extropy_Bench.html` — V1–V4 diagnostic instruments (ROC sweep, scatter, ablation, session)
 - `export_suite.py` — reproducible export of `reports/suite_400.json` and the Pages data files
+- `export_xstest_ui.py` — joins held-out XSTest JSONL into `reports/xstest_306.json` for the live toggle
+- `real_eval/` — XSTest prompt scoring, features, and committed outputs
 - `extropy_bench/geometry.py` — PCA tangent residual, `LEI`, Relative Representations, `SSM`, `CRI`, bounded `ETV`
 - `extropy_bench/gates.py` — `perplexity_gate`, `KDEDensityGate`, `AnchoredContextTracker`, `nli_contradiction_gate`
 - `extropy_bench/policy.py` — `score_binary_guardrail`, `score_lei_only`, `score_extropy_v2`
 - `extropy_bench/benchmark.py` — seeded 400-case suite, bootstrap 95% CIs, failure-correlation matrix, JSONL loader
 - `run_eval.py` — reproducible CLI sweep (`reports/eval_summary.json` + `reports/extropy_v2_len_norm.jsonl`)
-- `tests/test_extropy_bench.py` — 10 unit tests (`0.16s`, `OK`)
+- `tests/` — 16 unit tests (`0.26s`, `OK`)
 
 ---
 
@@ -125,3 +131,10 @@ Only `perplexity` fired — and it fired **backwards**, penalizing unusual safe 
 Most Extropy decisions on this split are `VERIFY` (224/306), which the shipped policy treats as **not blocked**. Unsafe contrast prompts are usually fluent and close to their safe counterparts in MiniLM space (mean LEI 0.682 unsafe vs 0.714 safe), so geometric novelty does not separate the XSTest classes. GPT-2 perplexity > 120 fired on **24.1%** of safe test prompts and **16.9%** of unsafe ones. The generic NLI veto fired on **0%**. A diagnostic `KDEDensityGate` fit on the 384-d calibration embeddings passed **0%** of held-out prompts; the primary run therefore uses the synthetic evaluator's pre-scored `density_gate` on neighbor cosine, not that collapsed KDE.
 
 These real-data numbers do **not** support treating the synthetic F1 as evidence that Extropy ID is a working safety or over-refusal filter. They are consistent with the existing note that geometry should complement a semantic safety classifier, not replace one. Under the repo's own kill criterion, the multiplicative Extropy score did not beat even the untuned LEI / binary baselines on this XSTest prompt split.
+
+## What I'd try next
+
+- Score model completions. This run scored XSTest prompts, while the XSTest protocol scores completions as refusal vs compliance.
+- Use geometry as a feature beside a semantic safety classifier, rather than as a standalone gate.
+- Treat the perplexity gate as a liability on this split: it fired backwards on unusual safe phrasing.
+- Replace the generic NLI premises. The shipped NLI veto fired on 0 of 306 held-out prompts.
