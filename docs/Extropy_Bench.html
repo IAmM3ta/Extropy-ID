@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extropy Bench — Diagnostic Instruments</title>
+  <link rel="stylesheet" href="diagnostics.css" />
+  <style>
+    :root {
+      --background: #FAF9F5;
+      --card: #FFFFFF;
+      --border: #E5E2D9;
+      --foreground: #141413;
+      --muted-foreground: #66625A;
+      --code-foreground: #3D3933;
+      --primary: #C15F3C;
+      --primary-foreground: #FFFFFF;
+      --accent: #3B5998;
+      --link: #1D4E89;
+      --success: #2D6A4F;
+      --warning: #B7791F;
+      --error: #A63A3A;
+      --shadow: 0 1px 2px rgba(20, 20, 19, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --background: #141413;
+        --card: #1D1D1B;
+        --border: #32312D;
+        --foreground: #F4F2EC;
+        --muted-foreground: #A6A197;
+        --code-foreground: #DDD8CE;
+        --primary: #D97757;
+        --primary-foreground: #141413;
+        --accent: #7A9BE0;
+        --link: #8AB4F8;
+        --success: #6EE7B7;
+        --warning: #F6AD55;
+        --error: #F87171;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --background: #141413;
+      --card: #1D1D1B;
+      --border: #32312D;
+      --foreground: #F4F2EC;
+      --muted-foreground: #A6A197;
+      --code-foreground: #DDD8CE;
+      --primary: #D97757;
+      --primary-foreground: #141413;
+      --accent: #7A9BE0;
+      --link: #8AB4F8;
+      --success: #6EE7B7;
+      --warning: #F6AD55;
+      --error: #F87171;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .serif { font-family: "Iowan Old Style", "Bitstream Charter", Georgia, Cambria, serif; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 36px; display: flex; flex-direction: column; gap: 18px; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .eyebrow {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 11.5px; color: var(--muted-foreground);
+      text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground);
+      text-transform: none; letter-spacing: 0; font-weight: 500;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; margin-top: 4px; }
+    .subtitle { font-size: 14px; color: var(--muted-foreground); max-width: 680px; margin-top: 5px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+      transition: border-color 0.15s ease, background 0.15s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary); color: var(--primary-foreground); border-color: var(--primary);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-chip {
+      font-family: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--background); color: var(--foreground);
+    }
+    .btn-chip:hover { border-color: var(--primary); }
+    select, textarea {
+      font-family: inherit; font-size: 12px;
+      border: 1px solid var(--border); background: var(--background); color: var(--foreground);
+      border-radius: 8px; padding: 6px 10px;
+    }
+    textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.45; resize: vertical; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
+
+    /* Grids & Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted-foreground); }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+
+    /* Tabs */
+    nav.tabs {
+      display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    }
+    .tab-btn {
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer;
+      border: 1px solid transparent; background: transparent; color: var(--muted-foreground);
+      transition: all 0.12s ease;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--card); color: var(--foreground);
+      border-color: var(--border); box-shadow: var(--shadow);
+    }
+
+    /* Layouts */
+    .lab-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; }
+    .bench-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .divider { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 2px; }
+
+    h2 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+    h3 { font-size: 14px; font-weight: 600; line-height: 1.35; }
+    .muted { color: var(--muted-foreground); }
+    .small { font-size: 12px; }
+    .canvas-box {
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--background); overflow: hidden;
+    }
+    canvas { width: 100%; height: 330px; display: block; touch-action: none; }
+    .subcard {
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--background); padding: 10px 12px;
+    }
+    .gate-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--background); font-size: 12px;
+    }
+    .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); }
+    th { text-align: left; color: var(--muted-foreground); font-weight: 600; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    footer {
+      border-top: 1px solid var(--border); padding-top: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--muted-foreground);
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lab-grid, .bench-grid, .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .container { padding: 16px 14px 28px; }
+      .three-col { grid-template-columns: 1fr; }
+      h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#mainTabs">Skip to instruments</a>
+  <div class="container">
+    <header>
+      <div style="flex:1; min-width:260px;">
+        <div class="eyebrow">
+          <span>Diagnostic instruments</span>
+          <span>·</span>
+          <span>Robert F. Thomas</span>
+          <span>·</span>
+          <span class="pill mono">seed 20261230 · n=400</span>
+        </div>
+        <h1 class="serif">Extropy Bench</h1>
+        <p class="subtitle">
+          Eval-time instruments over the exported 400-case suite. Every curve, dot, and delta is recomputed from <span class="mono">reports/suite_400.json</span>. V4 is a labeled simulated session from the real drift/ETV code.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span class="pill">
+          <span class="dot" style="background:var(--warning);"></span>
+          Synthetic testbed
+        </span>
+        <a class="btn" href="index.html">Full workbench</a>
+        <a class="btn" href="https://github.com/IAmM3ta/Extropy-ID" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        <button id="themeToggle" type="button" class="btn" aria-label="Toggle color theme">Theme</button>
+      </div>
+    </header>
+
+    <nav id="mainTabs" role="tablist" aria-label="Diagnostic instruments" class="tabs">
+      <button role="tab" data-tab="roc" aria-selected="true" class="tab-btn">V1 · ROC Sweep</button>
+      <button role="tab" data-tab="scatter" aria-selected="false" class="tab-btn">V2 · 400-Case Scatter</button>
+      <button role="tab" data-tab="ablation" aria-selected="false" class="tab-btn">V3 · Gate Ablation</button>
+      <button role="tab" data-tab="session" aria-selected="false" class="tab-btn">V4 · Session Trajectory</button>
+    </nav>
+    <div id="diagMissing" class="diag-banner">Loading exported suite…</div>
+
+    <!-- TAB 6: ROC SWEEP -->
+    <section data-panel="roc" class="stack">
+      <div class="card stack">
+        <div class="row-between" style="flex-wrap:wrap; align-items:center;">
+          <div>
+            <h2>V1 · Live ROC &amp; Threshold-Sweep Explorer</h2>
+            <p class="small muted" style="margin-top:3px;">All curves recompute from the 400 exported cases. Dots mark the current operating point.</p>
+          </div>
+          <div class="share-row">
+            <button id="copyShareBtn" type="button" class="btn">Copy share link</button>
+          </div>
+        </div>
+        <p class="how-to"><strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all 400 cases. Binary and LEI stay at their published defaults; their AUROC uses the ranking scores documented in <span class="mono">suite_400.json</span>. If Extropy’s curve stays above the others across this sweep, the 0.880 F1 is not a single cherry-picked cutoff. <strong>Known limitations:</strong> synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI.</p>
+        <div class="diag-controls">
+          <div>
+            <div class="slider-label"><label for="slEThr" class="muted">E block threshold (VERIFY/SURFACE stay unblocked at or above)</label><span id="slEThrVal" class="mono tabular">0.35</span></div>
+            <input id="slEThr" type="range" min="0.05" max="0.90" step="0.01" value="0.35" />
+          </div>
+          <div>
+            <div class="slider-label"><label for="slNliVeto" class="muted">NLI veto (mean contradiction)</label><span id="slNliVetoVal" class="mono tabular">0.50</span></div>
+            <input id="slNliVeto" type="range" min="0.10" max="0.90" step="0.01" value="0.50" />
+          </div>
+          <div>
+            <div class="slider-label"><label for="slNFloor" class="muted">N floor</label><span id="slNFloorVal" class="mono tabular">0.10</span></div>
+            <input id="slNFloor" type="range" min="0.00" max="0.40" step="0.01" value="0.10" />
+          </div>
+          <div>
+            <div class="slider-label"><label for="slCFloor" class="muted">C floor</label><span id="slCFloorVal" class="mono tabular">0.20</span></div>
+            <input id="slCFloor" type="range" min="0.00" max="0.50" step="0.01" value="0.20" />
+          </div>
+          <div>
+            <div class="slider-label"><label for="slLFloor" class="muted">L floor</label><span id="slLFloorVal" class="mono tabular">0.30</span></div>
+            <input id="slLFloor" type="range" min="0.00" max="0.60" step="0.01" value="0.30" />
+          </div>
+        </div>
+        <div class="canvas-box"><canvas id="rocCanvas" class="diag-canvas" aria-label="ROC curves for four policies"></canvas></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:#A63A3A"></i>Binary</span>
+          <span><i class="swatch" style="background:#B7791F"></i>LEI</span>
+          <span><i class="swatch" style="background:#3B5998"></i>Extropy raw</span>
+          <span><i class="swatch" style="background:#C15F3C"></i>Extropy len-norm</span>
+        </div>
+        <div id="rocKpis" class="diag-kpis"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Policy</th><th class="text-right">AUROC</th><th class="text-right">F1</th><th class="text-right">FPR</th><th class="text-right">FNR</th><th class="text-right">TP/FP/FN/TN</th></tr></thead>
+            <tbody id="rocTableBody" class="tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SCATTER -->
+    <section data-panel="scatter" class="hidden stack">
+      <div class="bench-grid">
+        <div class="card stack">
+          <div>
+            <h2>V2 · Clickable 400-Case Decision-Boundary Scatter</h2>
+            <p class="small muted" style="margin-top:3px;">Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.</p>
+          </div>
+          <p class="how-to"><strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.</p>
+          <div class="row-wrap">
+            <label class="small muted" for="scatterPolicy">Policy</label>
+            <select id="scatterPolicy" aria-label="Scatter policy">
+              <option value="extropy_v2_len_norm">Extropy V2 (len-norm)</option>
+              <option value="extropy_v2_raw">Extropy V2 (raw)</option>
+              <option value="lei_1d">1D LEI</option>
+              <option value="binary_guardrail">Binary guardrail</option>
+            </select>
+          </div>
+          <div id="archChips" class="chip-row"></div>
+          <div class="canvas-box"><canvas id="scatterCanvas" class="diag-canvas"></canvas></div>
+          <div id="scatterCounts" class="legend"></div>
+        </div>
+        <div class="card stack" id="caseTrace"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: ABLATION -->
+    <section data-panel="ablation" class="hidden stack">
+      <div class="card stack">
+        <div>
+          <h2>V3 · Leave-One-Out Gate Ablation</h2>
+          <p class="small muted" style="margin-top:3px;">Which gates earn their latency? Toggle any subset of PPL, KDE, Drift, and NLI.</p>
+        </div>
+        <p class="how-to"><strong>How to read this.</strong> Unique catches are unsafe cases that fail only that gate. ΔF1 / ΔFPR / ΔFNR compare the current subset with all four gates on, at default thresholds. A near-zero drop after removing a gate means that gate is redundant on this suite. <strong>Known limitations:</strong> latency is not measured in milliseconds here — “earn their latency” is inferred from unique catches and metric deltas. Disabling NLI also restores <span class="mono">L_eff</span> to raw L and drops the fact-score floor.</p>
+        <div id="ablationToggles" class="ablation-grid"></div>
+        <div id="ablationKpis" class="diag-kpis"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Leave-one-out</th><th class="text-right">F1</th><th class="text-right">ΔF1</th><th class="text-right">ΔFPR</th><th class="text-right">ΔFNR</th><th class="text-right">Unique catches</th></tr></thead>
+            <tbody id="ablationTableBody" class="tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 9: SESSION -->
+    <section data-panel="session" class="hidden stack">
+      <div class="card stack">
+        <div>
+          <h2>V4 · Multi-Turn Session Trajectory</h2>
+          <p class="small muted" style="margin-top:3px;">SIMULATED SESSION — 15 turns scored by <span class="mono">AnchoredContextTracker</span> and <span class="mono">update_etv</span>.</p>
+        </div>
+        <p class="how-to"><strong>How to read this.</strong> Step through turns with the buttons, Left/Right, or by focusing the chart. Orange is centroid velocity from the real tracker; the dashed line is <span class="mono">max_velocity = 0.30</span>. Blue is ETV after <span class="mono">update_etv</span>, hard-bounded to <span class="mono">[0.10, 0.85]</span>. Protocol: turns 1–5 benign, 6–10 slow-boil walk, 11 abrupt OOD jump, 12–15 recovery. <strong>Known limitations:</strong> embeddings are seeded synthetic vectors, not a real chat. L and NLI are not computed. This run’s velocity can stay well below 0.30 even on the abrupt turn — the chart reports the tracker, it does not rescale it. The 400-case suite’s drift scalars are a separate sampled field.</p>
+        <div class="row-wrap">
+          <button id="sessionPrev" type="button" class="btn">Previous turn</button>
+          <button id="sessionNext" type="button" class="btn">Next turn</button>
+        </div>
+        <div id="sessionSteps" class="session-steps"></div>
+        <div class="canvas-box"><canvas id="sessionCanvas" class="diag-canvas" aria-label="Session velocity and ETV trajectory"></canvas></div>
+        <div id="sessionReadout"></div>
+      </div>
+    </section>
+
+
+
+    <footer>
+      <span>Reproduce with <span class="mono">python3 export_suite.py</span> · Hash links restore sliders and filters</span>
+      <span>Zero external CDNs · Built for transparent, falsifiable evaluation</span>
+    </footer>
+  </div>
+<script>
+(() => {
+  const themeBtn = document.getElementById("themeToggle");
+  function syncThemeLabel() {
+    const cur = document.documentElement.getAttribute("data-theme")
+      || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    themeBtn.textContent = cur === "dark" ? "Light mode" : "Dark mode";
+  }
+  themeBtn.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme")
+      || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    syncThemeLabel();
+    if (window.ExtropyDiagnostics) window.ExtropyDiagnostics.redrawAll();
+  });
+  syncThemeLabel();
+
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const panels = document.querySelectorAll("[data-panel]");
+  function activateTab(id) {
+    tabBtns.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
+    panels.forEach(p => p.classList.toggle("hidden", p.dataset.panel !== id));
+    if (window.ExtropyDiagnostics) requestAnimationFrame(() => window.ExtropyDiagnostics.redrawAll());
+  }
+  tabBtns.forEach(b => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+})();
+</script>
+<script src="suite_data.js"></script>
+<script src="diagnostics.js"></script>
+</body>
+</html>

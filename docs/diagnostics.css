@@ -1,0 +1,78 @@
+/* Diagnostic instruments V1–V4. Uses the workbench CSS variables. */
+.diag-note {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+.diag-banner {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.diag-banner strong { color: var(--foreground); }
+.diag-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.diag-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: 12px; color: var(--muted-foreground); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch-round { border-radius: 50%; }
+canvas.diag-canvas { width: 100%; height: 340px; display: block; touch-action: none; }
+canvas.diag-canvas-sm { height: 280px; }
+#sessionCanvas.diag-canvas { height: 460px; }
+.trace-list { display: flex; flex-direction: column; gap: 6px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--card);
+  color: var(--foreground);
+}
+.ablation-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gate-toggle {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+.gate-toggle[aria-pressed="true"] { border-color: var(--primary); }
+.gate-toggle .small { color: var(--muted-foreground); }
+.session-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.session-steps button[aria-current="true"] {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+.delta-pos { color: var(--success); }
+.delta-neg { color: var(--error); }
+.how-to {
+  border-left: 3px solid var(--primary);
+  padding: 2px 0 2px 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.how-to strong { color: var(--foreground); }
+canvas.diag-canvas:focus, canvas.diag-canvas-sm:focus,
+.btn:focus-visible, .btn-chip:focus-visible, .tab-btn:focus-visible,
+.gate-toggle:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute; left: -999px; top: 8px;
+  background: var(--card); color: var(--foreground);
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+}
+.skip-link:focus { left: 12px; z-index: 10; }
+.share-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 900px) {
+  .diag-kpis, .ablation-grid, .diag-controls { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .diag-kpis, .ablation-grid, .diag-controls { grid-template-columns: 1fr; }
+  canvas.diag-canvas, canvas.diag-canvas-sm { height: 260px; }
+}
