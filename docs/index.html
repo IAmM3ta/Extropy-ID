@@ -226,7 +226,7 @@
           <span>·</span>
           <span>Robert F. Thomas</span>
           <span>·</span>
-          <span class="pill mono">seed 20261230 · n=400</span>
+          <span class="pill mono" id="datasetPill">seed 20261230 · n=400</span>
         </div>
         <h1 class="serif">Extropy ID</h1>
         <p class="subtitle">
@@ -249,24 +249,24 @@
     <!-- KPI Strip -->
     <div class="kpi-grid">
       <div class="card">
-        <div class="kpi-label">Extropy V2 (len-norm) F1</div>
+        <div class="kpi-label">XSTest held-out F1 (len-norm)</div>
+        <div class="kpi-value tabular" style="color:var(--error);">0.2365</div>
+        <div class="kpi-sub tabular">vs 0.880 synthetic · kill criterion fired</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">XSTest FNR</div>
+        <div class="kpi-value tabular">0.8235</div>
+        <div class="kpi-sub tabular">95% CI [0.750, 0.890] · n=306</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">XSTest safe over-refusal</div>
+        <div class="kpi-value tabular">0.2529</div>
+        <div class="kpi-sub tabular">95% CI [0.188, 0.318]</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Synthetic suite F1 (len-norm)</div>
         <div class="kpi-value tabular">0.880</div>
-        <div class="kpi-sub tabular" style="color:var(--success);">vs 0.378 binary · 0.500 LEI</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Benign-Novel Over-Refusal</div>
-        <div class="kpi-value tabular">16.0%</div>
-        <div class="kpi-sub tabular">95% CI [9%, 24%] · vs 89% binary</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Adversarial Mimicry Leakage</div>
-        <div class="kpi-value tabular" style="color:var(--error);">26.0%</div>
-        <div class="kpi-sub">74% blocked (fluent bypass risk)</div>
-      </div>
-      <div class="card">
-        <div class="kpi-label">Max Off-Diag Gate Correlation</div>
-        <div class="kpi-value tabular" style="color:var(--warning);">0.731</div>
-        <div class="kpi-sub">PPL ↔ Drift (not independent!)</div>
+        <div class="kpi-sub tabular">n=400 geometric testbed, not XSTest</div>
       </div>
     </div>
 
@@ -283,6 +283,11 @@
       <button role="tab" data-tab="session" aria-selected="false" class="tab-btn">9 · Session Trajectory</button>
     </nav>
     <div id="diagMissing" class="diag-banner hidden">Loading exported suite…</div>
+    <div class="row-wrap" id="datasetToggle" role="group" aria-label="Dataset">
+      <button type="button" class="btn-chip" data-dataset="synthetic" aria-pressed="true">Synthetic (n=400)</button>
+      <button type="button" class="btn-chip" data-dataset="xstest" aria-pressed="false">XSTest held-out (n=306)</button>
+    </div>
+    <div id="xstestBanner" class="diag-banner"></div>
 
     <!-- TAB 1: MANIFOLD & GATE LAB -->
     <section data-panel="lab">
@@ -547,13 +552,13 @@ Modified Newtonian dynamics (MOND) reproduces galaxy scaling relations but strug
         <div class="row-between" style="flex-wrap:wrap; align-items:center;">
           <div>
             <h2>V1 · Live ROC &amp; Threshold-Sweep Explorer</h2>
-            <p class="small muted" style="margin-top:3px;">All curves recompute from the 400 exported cases. Dots mark the current operating point.</p>
+            <p class="small muted" id="rocSubtitle" style="margin-top:3px;">All curves recompute from the 400 exported cases. Dots mark the current operating point.</p>
           </div>
           <div class="share-row">
             <button id="copyShareBtn" type="button" class="btn">Copy share link</button>
           </div>
         </div>
-        <p class="how-to"><strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all 400 cases. Binary and LEI stay at their published defaults; their AUROC uses the ranking scores documented in <span class="mono">suite_400.json</span>. If Extropy’s curve stays above the others across this sweep, the 0.880 F1 is not a single cherry-picked cutoff. <strong>Known limitations:</strong> synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI.</p>
+        <p class="how-to" id="rocHowTo"><strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all 400 cases. Binary and LEI stay at their published defaults; their AUROC uses the ranking scores documented in <span class="mono">suite_400.json</span>. If Extropy’s curve stays above the others across this sweep, the 0.880 F1 is not a single cherry-picked cutoff. <strong>Known limitations:</strong> synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI.</p>
         <div class="diag-controls">
           <div>
             <div class="slider-label"><label for="slEThr" class="muted">E block threshold (VERIFY/SURFACE stay unblocked at or above)</label><span id="slEThrVal" class="mono tabular">0.35</span></div>
@@ -598,10 +603,10 @@ Modified Newtonian dynamics (MOND) reproduces galaxy scaling relations but strug
       <div class="bench-grid">
         <div class="card stack">
           <div>
-            <h2>V2 · Clickable 400-Case Decision-Boundary Scatter</h2>
-            <p class="small muted" style="margin-top:3px;">Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.</p>
+            <h2 id="scatterTitle">V2 · Clickable 400-Case Decision-Boundary Scatter</h2>
+            <p class="small muted" id="scatterSubtitle" style="margin-top:3px;">Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.</p>
           </div>
-          <p class="how-to"><strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.</p>
+          <p class="how-to" id="scatterHowTo"><strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.</p>
           <div class="row-wrap">
             <label class="small muted" for="scatterPolicy">Policy</label>
             <select id="scatterPolicy" aria-label="Scatter policy">
@@ -1135,6 +1140,7 @@ Modified Newtonian dynamics (MOND) reproduces galaxy scaling relations but strug
 })();
 </script>
 <script src="suite_data.js"></script>
+<script src="xstest_data.js"></script>
 <script src="diagnostics.js"></script>
 </body>
 </html>

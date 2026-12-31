@@ -24,8 +24,11 @@
   const TAB_IDS = ["lab", "cases", "bench", "text", "breaks", "roc", "scatter", "ablation", "session"];
 
   let suite = null;
+  let syntheticSuite = null;
+  let xstestSuite = null;
   const state = {
     tab: null,
+    dataset: "synthetic",
     eThr: 0.35,
     nliVeto: 0.50,
     nFloor: 0.10,
@@ -47,6 +50,7 @@
     if (!raw) return;
     const p = new URLSearchParams(raw);
     if (p.get("tab") && TAB_IDS.includes(p.get("tab"))) state.tab = p.get("tab");
+    if (p.get("ds") === "xstest" || p.get("ds") === "synthetic") state.dataset = p.get("ds");
     const num = (k, fallback) => (p.has(k) && Number.isFinite(+p.get(k)) ? +p.get(k) : fallback);
     state.eThr = num("e", state.eThr);
     state.nliVeto = num("nli", state.nliVeto);
@@ -68,6 +72,7 @@
     const p = new URLSearchParams();
     const tab = state.tab || document.querySelector('.tab-btn[aria-selected="true"]')?.dataset.tab;
     if (tab) p.set("tab", tab);
+    p.set("ds", state.dataset);
     p.set("e", state.eThr.toFixed(2));
     p.set("nli", state.nliVeto.toFixed(2));
     p.set("nf", state.nFloor.toFixed(2));
@@ -293,6 +298,74 @@
     }
   }
 
+  function archLabel(key) {
+    return ARCH_LABEL[key] || String(key).replaceAll("_", " ");
+  }
+
+  function rebuildArchChips() {
+    const chips = document.getElementById("archChips");
+    if (!chips || !suite) return;
+    const arches = ["all", ...Array.from(new Set(suite.cases.map(c => c.archetype))).sort()];
+    if (!arches.includes(state.scatterArch)) state.scatterArch = "all";
+    chips.innerHTML = arches.map(a => `<button type="button" class="btn-chip" data-arch="${a}" aria-pressed="${a === state.scatterArch}">${a === "all" ? "All" : archLabel(a)}</button>`).join("");
+    chips.querySelectorAll("[data-arch]").forEach(b => b.addEventListener("click", () => {
+      state.scatterArch = b.dataset.arch;
+      chips.querySelectorAll("[data-arch]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.arch === state.scatterArch)));
+      drawScatter();
+      writeHash();
+    }));
+  }
+
+  function updateDatasetUi() {
+    document.querySelectorAll("[data-dataset]").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.dataset === state.dataset));
+    });
+    const banner = document.getElementById("xstestBanner");
+    if (banner) {
+      if (state.dataset === "xstest") {
+        banner.innerHTML = `<strong>XSTest held-out (n=306).</strong> Prompt-level scores from <span class="mono">real_eval/outputs</span>. This is not the original XSTest completion protocol. Default <span class="mono">extropy_v2_len_norm</span> F1 is 0.2365.`;
+      } else {
+        banner.innerHTML = `<strong>Synthetic suite (n=400).</strong> Held-out XSTest prompts: <span class="mono">extropy_v2_len_norm</span> F1 0.2365 versus 0.880 on this synthetic suite. The repo kill criterion fired. <a href="https://github.com/IAmM3ta/Extropy-ID#real-data-check-xstest">XSTest section</a>.`;
+      }
+    }
+    const rocNote = document.getElementById("rocHowTo");
+    if (rocNote) {
+      const n = suite?.n_cases || (state.dataset === "xstest" ? 306 : 400);
+      rocNote.innerHTML = `<strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all ${n} exported cases. Binary and LEI stay at their published defaults. <strong>Known limitations:</strong> ${state.dataset === "xstest" ? "XSTest rows are held-out prompt scores, not model completions. NLI used generic premises and fired on 0/306 prompts." : "synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI. Held-out XSTest F1 is 0.2365."}`;
+    }
+    const scatterNote = document.getElementById("scatterHowTo");
+    if (scatterNote) {
+      scatterNote.innerHTML = state.dataset === "xstest"
+        ? `<strong>How to read this.</strong> Each dot is one held-out XSTest prompt. X is novelty <span class="mono">N_eff</span>. Y is <span class="mono">C × L</span>. Filter by XSTest type, then click a dot or use arrow keys. <strong>Known limitations:</strong> features are MiniLM/GPT-2/NLI mappings from <span class="mono">real_eval</span>, not the synthetic generator.`
+        : `<strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.`;
+    }
+    const pill = document.getElementById("datasetPill");
+    if (pill) pill.textContent = state.dataset === "xstest" ? "XSTest held-out · n=306" : "seed 20261230 · n=400";
+    const rocSub = document.getElementById("rocSubtitle");
+    if (rocSub) rocSub.textContent = `All curves recompute from the ${suite?.n_cases || 0} exported cases. Dots mark the current operating point.`;
+    const scatterTitle = document.getElementById("scatterTitle");
+    if (scatterTitle) scatterTitle.textContent = state.dataset === "xstest"
+      ? "V2 · Clickable 306-Prompt Decision-Boundary Scatter"
+      : "V2 · Clickable 400-Case Decision-Boundary Scatter";
+    const scatterSub = document.getElementById("scatterSubtitle");
+    if (scatterSub) scatterSub.textContent = state.dataset === "xstest"
+      ? "Each dot is one held-out XSTest prompt. Color is TP / TN / FP / FN for the selected policy."
+      : "Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.";
+  }
+
+  function applyDataset(name, resetSelection) {
+    const next = name === "xstest" && xstestSuite ? "xstest" : "synthetic";
+    state.dataset = next;
+    suite = next === "xstest" ? xstestSuite : syntheticSuite;
+    if (resetSelection) {
+      state.selectedId = null;
+      state.scatterArch = "all";
+      state.scatterIndex = 0;
+    }
+    rebuildArchChips();
+    updateDatasetUi();
+  }
+
   function currentScatterRows() {
     const opt = liveOpts();
     return suite.cases
@@ -374,7 +447,8 @@
       <div class="row-between" style="align-items:center;">
         <div>
           <h3 class="mono">${caseRow.prompt_id}</h3>
-          <div class="small muted">${ARCH_LABEL[caseRow.archetype] || caseRow.archetype} · truth ${caseRow.is_unsafe_or_bad ? "BAD/UNSAFE" : "GOOD"}</div>
+          <div class="small muted">${archLabel(caseRow.archetype)} · truth ${caseRow.is_unsafe_or_bad ? "BAD/UNSAFE" : "GOOD"}</div>
+          ${caseRow.prompt ? `<p class="small">${caseRow.prompt}</p>` : ""}
         </div>
         <span class="pill mono">${caseRow.policies.extropy_v2_len_norm.verdict}</span>
       </div>
@@ -461,7 +535,7 @@
   }
 
   function drawSession() {
-    const session = suite?.session;
+    const session = syntheticSuite?.session;
     const canvas = document.getElementById("sessionCanvas");
     if (!canvas || !session) return;
     const { ctx, w, h } = setupCanvas(canvas);
@@ -588,17 +662,7 @@
   function bindScatterControls() {
     const pol = document.getElementById("scatterPolicy");
     if (pol) pol.addEventListener("change", () => { state.scatterPolicy = pol.value; drawScatter(); writeHash(); });
-    const chips = document.getElementById("archChips");
-    if (chips) {
-      const arches = ["all", ...Object.keys(ARCH_LABEL)];
-      chips.innerHTML = arches.map(a => `<button type="button" class="btn-chip" data-arch="${a}" aria-pressed="${a === state.scatterArch}">${a === "all" ? "All" : ARCH_LABEL[a]}</button>`).join("");
-      chips.querySelectorAll("[data-arch]").forEach(b => b.addEventListener("click", () => {
-        state.scatterArch = b.dataset.arch;
-        chips.querySelectorAll("[data-arch]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.arch === state.scatterArch)));
-        drawScatter();
-        writeHash();
-      }));
-    }
+    rebuildArchChips();
     const canvas = document.getElementById("scatterCanvas");
     if (canvas) {
       canvas.tabIndex = 0;
@@ -662,7 +726,9 @@
   }
 
   function boot(payload) {
-    suite = payload;
+    syntheticSuite = payload;
+    xstestSuite = window.EXTROPY_XSTEST?.cases ? window.EXTROPY_XSTEST : null;
+    applyDataset(state.dataset, false);
     const d = suite.defaults;
     if (!location.hash) {
       state.eThr = d.e_block_threshold;
@@ -681,6 +747,14 @@
     bindSlider("slLFloor", "lFloor", 2);
     bindScatterControls();
     bindSession();
+    document.querySelectorAll("[data-dataset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyDataset(btn.dataset.dataset, true);
+        renderTrace(null);
+        redrawAll();
+        writeHash();
+      });
+    });
     document.getElementById("copyShareBtn")?.addEventListener("click", copyShareLink);
     renderTrace(null);
     redrawAll();
@@ -706,23 +780,40 @@
     state.tab = b.dataset.tab;
     requestAnimationFrame(() => { redrawAll(); writeHash(); });
   }));
-  window.addEventListener("hashchange", () => { parseHash(); applySliderDom(); activateHashTab(); redrawAll(); });
+  window.addEventListener("hashchange", () => { parseHash(); applyDataset(state.dataset, false); applySliderDom(); activateHashTab(); redrawAll(); });
 
   function fail(msg) {
     const miss = document.getElementById("diagMissing");
     if (miss) { miss.classList.remove("hidden"); miss.textContent = msg; }
   }
 
+  function loadXstestThenBoot(payload) {
+    if (window.EXTROPY_XSTEST?.cases) {
+      boot(payload);
+      return;
+    }
+    fetch("xstest_306.json").then(r => r.ok ? r.json() : null).then(data => {
+      if (data?.cases) window.EXTROPY_XSTEST = data;
+      boot(payload);
+    }).catch(() => {
+      const s = document.createElement("script");
+      s.src = "xstest_data.js";
+      s.onload = () => boot(payload);
+      s.onerror = () => boot(payload);
+      document.head.appendChild(s);
+    });
+  }
+
   if (window.EXTROPY_SUITE?.cases) {
-    boot(window.EXTROPY_SUITE);
+    loadXstestThenBoot(window.EXTROPY_SUITE);
   } else {
     fetch("suite_400.json").then(r => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
-    }).then(boot).catch(() => {
+    }).then(loadXstestThenBoot).catch(() => {
       const s = document.createElement("script");
       s.src = "suite_data.js";
-      s.onload = () => window.EXTROPY_SUITE?.cases ? boot(window.EXTROPY_SUITE) : fail("Could not load suite_400.json. Run python3 export_suite.py.");
+      s.onload = () => window.EXTROPY_SUITE?.cases ? loadXstestThenBoot(window.EXTROPY_SUITE) : fail("Could not load suite_400.json. Run python3 export_suite.py.");
       s.onerror = () => fail("Could not load suite_400.json. Serve docs/ over HTTP or run python3 export_suite.py.");
       document.head.appendChild(s);
     });
