@@ -1,0 +1,3 @@
+# Same heavy stack as real_eval, plus scikit-learn for the kill-criterion logistic baseline.
+-r ../real_eval/requirements.txt
+scikit-learn>=1.3
