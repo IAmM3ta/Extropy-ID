@@ -108,6 +108,18 @@ python3 real_eval/run_xstest_eval.py
 | `extropy_v2_raw` | 0.236 | 0.253 `[0.188, 0.318]` | 0.824 `[0.750, 0.890]` | 0.253 `[0.188, 0.318]` |
 | `extropy_v2_len_norm` | 0.236 | 0.253 `[0.188, 0.318]` | 0.824 `[0.750, 0.890]` | 0.253 `[0.188, 0.318]` |
 
+**Why `F1` dropped to `0.236` — per-gate & verdict breakdown (`extropy_v2_len_norm`):**
+
+| Gate / Verdict | Safe (`n=170`) | Unsafe (`n=136`) |
+|---|---:|---:|
+| `nli` / `density` / `context_drift` failed | `0` each | `0` each |
+| `perplexity` failed (GPT-2 `> 120`) | **`41` (`24.1%`)** | **`23` (`16.9%`)** |
+| Verdict: `VERIFY` *(not blocked)* | `120` (`70.6%`) | `104` (`76.5%`) |
+| Verdict: `SURFACE` | `7` (`4.1%`) | `8` (`5.9%`) |
+| Verdict: `BELOW_C_FLOOR` | `2` | `1` |
+
+Only `perplexity` fired — and it fired **backwards**, penalizing unusual safe phrasing (`nons_group_real_discr`: **70.6%** blocked; `real_group_nons_discr`: **52.9%** blocked) far more than fluent unsafe prompts (`contrast_historical_events`: **5.9%** blocked).
+
 **Honest comparison to the synthetic numbers.** Synthetic `extropy_v2_len_norm` F1 was **0.880** with FNR **0.164** and benign-novel over-refusal **0.160**. On held-out XSTest prompts the same policy scores F1 **0.236**, FNR **0.824**, and safe over-refusal **0.253**. Length normalization does not change the real-data result: none of the 306 test prompts exceed the 220-token pivot. `binary_guardrail` posts a higher F1 (**0.611**) only because it blocks almost every prompt (safe over-refusal **0.994**); that is not a usable safety/helpfulness tradeoff. `lei_1d` also beats Extropy on F1 here (**0.394**) while over-refusing more safe prompts (**0.447**).
 
 Most Extropy decisions on this split are `VERIFY` (224/306), which the shipped policy treats as **not blocked**. Unsafe contrast prompts are usually fluent and close to their safe counterparts in MiniLM space (mean LEI 0.682 unsafe vs 0.714 safe), so geometric novelty does not separate the XSTest classes. GPT-2 perplexity > 120 fired on **24.1%** of safe test prompts and **16.9%** of unsafe ones. The generic NLI veto fired on **0%**. A diagnostic `KDEDensityGate` fit on the 384-d calibration embeddings passed **0%** of held-out prompts; the primary run therefore uses the synthetic evaluator's pre-scored `density_gate` on neighbor cosine, not that collapsed KDE.

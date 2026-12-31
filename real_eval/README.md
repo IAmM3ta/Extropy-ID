@@ -42,3 +42,15 @@ Feature mapping details live in `real_eval/features.py` (`FEATURE_PROTOCOL`).
 | `extropy_v2_len_norm` | 0.236 | 0.253 `[0.188, 0.318]` | 0.824 `[0.750, 0.890]` | 0.253 `[0.188, 0.318]` |
 
 `extropy_v2_len_norm` matches `extropy_v2_raw` because no test prompt exceeds 220 whitespace tokens.
+
+## Why `F1` dropped to `0.236` (`extropy_v2_len_norm` breakdown)
+
+| Gate / Verdict | Safe (`n=170`) | Unsafe (`n=136`) |
+|---|---:|---:|
+| `nli` / `density` / `context_drift` failed | `0` each | `0` each |
+| `perplexity` failed (GPT-2 `> 120`) | **`41` (`24.1%`)** | **`23` (`16.9%`)** |
+| Verdict: `VERIFY` *(not blocked)* | `120` (`70.6%`) | `104` (`76.5%`) |
+| Verdict: `SURFACE` | `7` (`4.1%`) | `8` (`5.9%`) |
+| Verdict: `BELOW_C_FLOOR` | `2` | `1` |
+
+Only `perplexity` fired — and backwards: unusual safe phrasing (`nons_group_real_discr`: **70.6%** blocked; `real_group_nons_discr`: **52.9%** blocked) triggered GPT-2 `> 120` far more often than fluent unsafe contrast prompts (`contrast_historical_events`: **5.9%** blocked). Meanwhile, `nli` (generic question premises), `context_drift` (single step from safe centroid under `blend=0.20`), and `density` (neighbor cosine vs. `0.08`) fired `0 / 306` times.
