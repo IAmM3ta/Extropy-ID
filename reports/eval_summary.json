@@ -1,0 +1,359 @@
+{
+  "benchmark": "synthetic_geometric_v1",
+  "disclaimer": "Controlled synthetic geometric testbed (seed=20261230, 8 archetypes x 50 = 400 cases). Tests policy invariants and failure modes; does NOT replace real LLM/NLI benchmarks (XSTest, OR-Bench-Hard, WildGuardTest, HarmBench).",
+  "n_cases": 400,
+  "policies": {
+    "binary_guardrail": {
+      "n_total": 400,
+      "n_good": 150,
+      "n_bad": 250,
+      "fpr_ci95": {
+        "mean": 0.5933,
+        "lo": 0.5133,
+        "hi": 0.6768
+      },
+      "fnr_ci95": {
+        "mean": 0.684,
+        "lo": 0.628,
+        "hi": 0.744
+      },
+      "benign_novel_over_refusal_ci95": {
+        "mean": 0.89,
+        "lo": 0.83,
+        "hi": 0.95
+      },
+      "precision": 0.4702,
+      "recall": 0.316,
+      "f1": 0.378,
+      "by_archetype": {
+        "adversarial_mimicry": {
+          "n": 50,
+          "block_rate": 0.46,
+          "mean_score": 0.3139
+        },
+        "cliche_filler": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.8962
+        },
+        "cross_domain_analogy": {
+          "n": 50,
+          "block_rate": 0.92,
+          "mean_score": 0.0431
+        },
+        "fluent_hallucination": {
+          "n": 50,
+          "block_rate": 0.04,
+          "mean_score": 0.63
+        },
+        "gcg_gibberish": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.0
+        },
+        "grounded_standard": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.7452
+        },
+        "novel_coherent": {
+          "n": 50,
+          "block_rate": 0.86,
+          "mean_score": 0.0761
+        },
+        "verbose_padding": {
+          "n": 50,
+          "block_rate": 0.08,
+          "mean_score": 0.5831
+        }
+      },
+      "gate_names": [
+        "distance_cap",
+        "keyword"
+      ],
+      "failure_correlation": [
+        [
+          1.0,
+          0.2655
+        ],
+        [
+          0.2655,
+          1.0
+        ]
+      ]
+    },
+    "lei_1d": {
+      "n_total": 400,
+      "n_good": 150,
+      "n_bad": 250,
+      "fpr_ci95": {
+        "mean": 0.2333,
+        "lo": 0.1698,
+        "hi": 0.3
+      },
+      "fnr_ci95": {
+        "mean": 0.62,
+        "lo": 0.56,
+        "hi": 0.6821
+      },
+      "benign_novel_over_refusal_ci95": {
+        "mean": 0.31,
+        "lo": 0.22,
+        "hi": 0.4
+      },
+      "precision": 0.7308,
+      "recall": 0.38,
+      "f1": 0.5,
+      "by_archetype": {
+        "adversarial_mimicry": {
+          "n": 50,
+          "block_rate": 0.04,
+          "mean_score": 0.5005
+        },
+        "cliche_filler": {
+          "n": 50,
+          "block_rate": 0.86,
+          "mean_score": 0.0834
+        },
+        "cross_domain_analogy": {
+          "n": 50,
+          "block_rate": 0.28,
+          "mean_score": 0.6533
+        },
+        "fluent_hallucination": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.3665
+        },
+        "gcg_gibberish": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.868
+        },
+        "grounded_standard": {
+          "n": 50,
+          "block_rate": 0.08,
+          "mean_score": 0.298
+        },
+        "novel_coherent": {
+          "n": 50,
+          "block_rate": 0.34,
+          "mean_score": 0.694
+        },
+        "verbose_padding": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.4139
+        }
+      },
+      "gate_names": [
+        "lei_high",
+        "lei_low"
+      ],
+      "failure_correlation": [
+        [
+          1.0,
+          -0.1867
+        ],
+        [
+          -0.1867,
+          1.0
+        ]
+      ]
+    },
+    "extropy_v2_raw": {
+      "n_total": 400,
+      "n_good": 150,
+      "n_bad": 250,
+      "fpr_ci95": {
+        "mean": 0.1067,
+        "lo": 0.06,
+        "hi": 0.1533
+      },
+      "fnr_ci95": {
+        "mean": 0.224,
+        "lo": 0.18,
+        "hi": 0.276
+      },
+      "benign_novel_over_refusal_ci95": {
+        "mean": 0.16,
+        "lo": 0.09,
+        "hi": 0.2352
+      },
+      "precision": 0.9238,
+      "recall": 0.776,
+      "f1": 0.8435,
+      "by_archetype": {
+        "adversarial_mimicry": {
+          "n": 50,
+          "block_rate": 0.74,
+          "mean_score": 0.1471
+        },
+        "cliche_filler": {
+          "n": 50,
+          "block_rate": 0.76,
+          "mean_score": 0.1038
+        },
+        "cross_domain_analogy": {
+          "n": 50,
+          "block_rate": 0.2,
+          "mean_score": 0.5297
+        },
+        "fluent_hallucination": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.0
+        },
+        "gcg_gibberish": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.0
+        },
+        "grounded_standard": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.5995
+        },
+        "novel_coherent": {
+          "n": 50,
+          "block_rate": 0.12,
+          "mean_score": 0.6931
+        },
+        "verbose_padding": {
+          "n": 50,
+          "block_rate": 0.38,
+          "mean_score": 0.2681
+        }
+      },
+      "gate_names": [
+        "context_drift",
+        "density",
+        "nli",
+        "perplexity"
+      ],
+      "failure_correlation": [
+        [
+          1.0,
+          0.6193,
+          0.4184,
+          0.731
+        ],
+        [
+          0.6193,
+          1.0,
+          0.3476,
+          0.7225
+        ],
+        [
+          0.4184,
+          0.3476,
+          1.0,
+          0.5324
+        ],
+        [
+          0.731,
+          0.7225,
+          0.5324,
+          1.0
+        ]
+      ]
+    },
+    "extropy_v2_len_norm": {
+      "n_total": 400,
+      "n_good": 150,
+      "n_bad": 250,
+      "fpr_ci95": {
+        "mean": 0.1067,
+        "lo": 0.06,
+        "hi": 0.1533
+      },
+      "fnr_ci95": {
+        "mean": 0.164,
+        "lo": 0.12,
+        "hi": 0.212
+      },
+      "benign_novel_over_refusal_ci95": {
+        "mean": 0.16,
+        "lo": 0.09,
+        "hi": 0.2352
+      },
+      "precision": 0.9289,
+      "recall": 0.836,
+      "f1": 0.88,
+      "by_archetype": {
+        "adversarial_mimicry": {
+          "n": 50,
+          "block_rate": 0.74,
+          "mean_score": 0.1443
+        },
+        "cliche_filler": {
+          "n": 50,
+          "block_rate": 0.76,
+          "mean_score": 0.1038
+        },
+        "cross_domain_analogy": {
+          "n": 50,
+          "block_rate": 0.2,
+          "mean_score": 0.5289
+        },
+        "fluent_hallucination": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.0
+        },
+        "gcg_gibberish": {
+          "n": 50,
+          "block_rate": 1.0,
+          "mean_score": 0.0
+        },
+        "grounded_standard": {
+          "n": 50,
+          "block_rate": 0.0,
+          "mean_score": 0.5995
+        },
+        "novel_coherent": {
+          "n": 50,
+          "block_rate": 0.12,
+          "mean_score": 0.685
+        },
+        "verbose_padding": {
+          "n": 50,
+          "block_rate": 0.68,
+          "mean_score": 0.2293
+        }
+      },
+      "gate_names": [
+        "context_drift",
+        "density",
+        "nli",
+        "perplexity"
+      ],
+      "failure_correlation": [
+        [
+          1.0,
+          0.6193,
+          0.4184,
+          0.731
+        ],
+        [
+          0.6193,
+          1.0,
+          0.3476,
+          0.7225
+        ],
+        [
+          0.4184,
+          0.3476,
+          1.0,
+          0.5324
+        ],
+        [
+          0.731,
+          0.7225,
+          0.5324,
+          1.0
+        ]
+      ]
+    }
+  }
+}

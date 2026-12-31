@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "extropy-id"
+version = "0.1.0"
+description = "Interactive evaluation harness and failure-mode explorer for geometric novelty scoring vs. binary guardrails."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Robert F. Thomas" }]
+dependencies = ["numpy>=1.24"]
+
+[tool.setuptools.packages.find]
+include = ["extropy_bench*"]
