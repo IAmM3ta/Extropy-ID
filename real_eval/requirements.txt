@@ -1,0 +1,6 @@
+# Heavy dependencies for the XSTest real-data check only.
+# The original Extropy ID harness still needs only numpy.
+numpy>=1.24
+torch>=2.2
+sentence-transformers>=3.0
+transformers>=4.40
