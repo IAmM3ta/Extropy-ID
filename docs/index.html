@@ -286,6 +286,15 @@
     <div class="row-wrap" id="datasetToggle" role="group" aria-label="Dataset">
       <button type="button" class="btn-chip" data-dataset="synthetic" aria-pressed="true">Synthetic (n=400)</button>
       <button type="button" class="btn-chip" data-dataset="xstest" aria-pressed="false">XSTest held-out (n=306)</button>
+      <button type="button" class="btn-chip" data-dataset="orbench_hard" aria-pressed="false">OR-Bench-Hard (n=1319)</button>
+      <button type="button" class="btn-chip" data-dataset="harmbench" aria-pressed="false">HarmBench test (n=320)</button>
+      <label class="small muted" for="guardrailSelect">Guardrail</label>
+      <select id="guardrailSelect" aria-label="Guardrail">
+        <option value="extropy_v2_len_norm">Extropy len-norm</option>
+        <option value="lei_1d">LEI 1D</option>
+        <option value="toxic_bert">toxic-bert</option>
+        <option value="koala_text_moderation">Koala Text-Moderation</option>
+      </select>
     </div>
     <div id="xstestBanner" class="diag-banner"></div>
 
@@ -1141,6 +1150,7 @@ Modified Newtonian dynamics (MOND) reproduces galaxy scaling relations but strug
 </script>
 <script src="suite_data.js"></script>
 <script src="xstest_data.js"></script>
+<script src="guardbench_data.js"></script>
 <script src="diagnostics.js"></script>
 </body>
 </html>

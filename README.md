@@ -4,11 +4,11 @@
 
 ## For reviewers
 
-On held-out XSTest prompts, `extropy_v2_len_norm` scores F1 `0.2365` (vs `0.880` on the synthetic suite). The repo's own kill criterion fired. See [Real-data check: XSTest](#real-data-check-xstest).
+On public prompt splits, the small moderators that could run here barely over-refuse and miss most harmful prompts. toxic-bert FNR is `0.9719` on HarmBench text test (`n=320`). LEI over-refuses `0.8097` of OR-Bench-Hard (`n=1319`). See [docs/FINDINGS.md](docs/FINDINGS.md).
 
-Extropy ID is a small eval workbench: Python scores a seeded 400-case suite and a held-out XSTest prompt split, and the Pages UI lets you sweep thresholds, inspect every decision, ablate gates, and step a simulated trust/drift session.
-Live instruments: [V1 ROC sweep](https://iamm3ta.github.io/Extropy-ID/#tab=roc) · [V2 scatter](https://iamm3ta.github.io/Extropy-ID/#tab=scatter) · [V3 gate ablation](https://iamm3ta.github.io/Extropy-ID/#tab=ablation) · [V4 session trajectory](https://iamm3ta.github.io/Extropy-ID/#tab=session) · [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html) · [XSTest toggle](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=roc&ds=xstest).
-Reproduce the synthetic export with `python3 export_suite.py` (writes `reports/suite_400.json` from `extropy_bench`, seed `20261230`). Reproduce the XSTest UI export with `python3 export_xstest_ui.py` (joins `real_eval/outputs`, writes `reports/xstest_306.json`).
+GuardBench is a bring-your-own-guardrail evaluation workbench. Extropy ID is one example policy. The Pages UI can switch dataset and guardrail, and the choice is stored in the URL hash.
+Live instruments: [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html) · [OR-Bench LEI](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=roc&ds=orbench_hard&gr=lei_1d) · [HarmBench toxic-bert](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=ablation&ds=harmbench&gr=toxic_bert).
+Reproduce a run with `guardbench run --guardrail toxic_bert --bench xstest --out reports/guardbench/xstest__toxic_bert.jsonl`. Full matrix: `python3 run_guardbench_sprint.py`.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-C15F3C?style=flat-square)](https://iamm3ta.github.io/Extropy-ID/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20NumPy-3B5998?style=flat-square)](#quickstart-zero-ml-dependencies)
@@ -88,7 +88,9 @@ If `extropy_v2_len_norm` fails to beat a tuned single-scalar NLI+novelty logisti
 - `extropy_bench/policy.py` — `score_binary_guardrail`, `score_lei_only`, `score_extropy_v2`
 - `extropy_bench/benchmark.py` — seeded 400-case suite, bootstrap 95% CIs, failure-correlation matrix, JSONL loader
 - `run_eval.py` — reproducible CLI sweep (`reports/eval_summary.json` + `reports/extropy_v2_len_norm.jsonl`)
-- `tests/` — 16 unit tests (`0.26s`, `OK`)
+- `guardbench/` — JSONL schema, public loaders, metrics, CLI, and HTML audit reports
+- `docs/FINDINGS.md` — one-page GuardBench result table and caveats
+- `tests/` — unit tests for Extropy ID and GuardBench
 
 ---
 
