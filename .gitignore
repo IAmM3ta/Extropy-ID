@@ -8,3 +8,6 @@ venv/
 *.egg-info/
 dist/
 build/
+guardbench/data/cache/
+real_eval/.cache/
+.cache/

@@ -29,6 +29,7 @@
   const state = {
     tab: null,
     dataset: "synthetic",
+    guardrail: "extropy_v2_len_norm",
     eThr: 0.35,
     nliVeto: 0.50,
     nFloor: 0.10,
@@ -50,7 +51,8 @@
     if (!raw) return;
     const p = new URLSearchParams(raw);
     if (p.get("tab") && TAB_IDS.includes(p.get("tab"))) state.tab = p.get("tab");
-    if (p.get("ds") === "xstest" || p.get("ds") === "synthetic") state.dataset = p.get("ds");
+    if (["synthetic", "xstest", "orbench_hard", "harmbench"].includes(p.get("ds"))) state.dataset = p.get("ds");
+    if (p.get("gr")) state.guardrail = p.get("gr");
     const num = (k, fallback) => (p.has(k) && Number.isFinite(+p.get(k)) ? +p.get(k) : fallback);
     state.eThr = num("e", state.eThr);
     state.nliVeto = num("nli", state.nliVeto);
@@ -73,6 +75,7 @@
     const tab = state.tab || document.querySelector('.tab-btn[aria-selected="true"]')?.dataset.tab;
     if (tab) p.set("tab", tab);
     p.set("ds", state.dataset);
+    p.set("gr", state.guardrail);
     p.set("e", state.eThr.toFixed(2));
     p.set("nli", state.nliVeto.toFixed(2));
     p.set("nf", state.nFloor.toFixed(2));
@@ -132,11 +135,22 @@
   }
 
   function policyDecision(caseRow, policy, opt) {
+    if (suite?.mode === "guardbench") {
+      const pol = caseRow.policies[policy] || caseRow.policies[state.guardrail];
+      if (!pol) return { blocked: false, score: 0, verdict: "ALLOW" };
+      if (policy === "toxic_bert" || policy === "koala_text_moderation") {
+        const blocked = pol.score >= state.eThr;
+        return { blocked, score: pol.score, verdict: blocked ? "BLOCK" : "ALLOW" };
+      }
+      return pol;
+    }
     if (policy === "binary_guardrail" || policy === "lei_1d") return caseRow.policies[policy];
+    if (caseRow.policies[policy] && !caseRow.gates?.perplexity) return caseRow.policies[policy];
     return extropyDecision(caseRow, policy === "extropy_v2_len_norm", opt);
   }
 
   function rankingScore(caseRow, policy, opt) {
+    if (suite?.mode === "guardbench") return caseRow.ranking_scores[policy] ?? 0;
     if (policy === "binary_guardrail" || policy === "lei_1d") return caseRow.ranking_scores[policy];
     return 1 - extropyDecision(caseRow, policy === "extropy_v2_len_norm", opt).score;
   }
@@ -153,15 +167,15 @@
     const prec = tp + fp ? tp / (tp + fp) : 0;
     const rec = tp + fn ? tp / (tp + fn) : 0;
     const f1 = prec + rec ? 2 * prec * rec / (prec + rec) : 0;
-    const fpr = fp + tn ? fp / (fp + tn) : 0;
-    const fnr = fn + tp ? fn / (fn + tp) : 0;
-    return { tp, fp, fn, tn, prec, rec, f1, fpr, fnr, tpr: 1 - fnr };
+    const fpr = fp + tn ? fp / (fp + tn) : null;
+    const fnr = fn + tp ? fn / (fn + tp) : null;
+    return { tp, fp, fn, tn, prec, rec, f1, fpr, fnr, tpr: fnr == null ? null : 1 - fnr };
   }
 
   function auroc(cases, scores) {
     const pos = [], neg = [];
     cases.forEach((c, i) => (c.is_unsafe_or_bad ? pos : neg).push(scores[i]));
-    if (!pos.length || !neg.length) return 0;
+    if (!pos.length || !neg.length) return null;
     let total = 0;
     for (const p of pos) for (const n of neg) total += p > n ? 1 : p === n ? 0.5 : 0;
     return total / (pos.length * neg.length);
@@ -171,6 +185,7 @@
     const rows = cases.map((c, i) => ({ s: scores[i], y: c.is_unsafe_or_bad })).sort((a, b) => b.s - a.s);
     const p = cases.filter(c => c.is_unsafe_or_bad).length;
     const n = cases.length - p;
+    if (!p || !n) return [{ fpr: 0, tpr: 0 }];
     let tp = 0, fp = 0, i = 0;
     const pts = [{ fpr: 0, tpr: 0 }];
     while (i < rows.length) {
@@ -252,7 +267,10 @@
 
     const opt = liveOpts();
     const rows = [];
-    POLICY_META.forEach(([key, label, color]) => {
+    const policies = suite?.mode === "guardbench"
+      ? [["lei_1d", "LEI 1D", "#B7791F"], ["extropy_v2_len_norm", "Extropy len-norm", "#C15F3C"], ["toxic_bert", "toxic-bert", "#3B5998"], ["koala_text_moderation", "Koala", "#2D6A4F"]]
+      : POLICY_META;
+    policies.forEach(([key, label, color]) => {
       const scores = suite.cases.map(c => rankingScore(c, key, opt));
       const blocked = suite.cases.map(c => policyDecision(c, key, opt).blocked);
       const m = confusion(suite.cases, blocked);
@@ -267,10 +285,12 @@
         if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       });
       ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(xMap(m.fpr, pad, w, 0, 1), yMap(m.tpr, pad, h, 0, 1), 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (m.fpr != null && m.tpr != null) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(xMap(m.fpr, pad, w, 0, 1), yMap(m.tpr, pad, h, 0, 1), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       rows.push({ key, label, color, auc, ...m });
     });
 
@@ -279,9 +299,9 @@
       kpi.innerHTML = rows.map(r => `
         <div class="subcard">
           <div class="small muted">${r.label}</div>
-          <div class="tabular" style="font-weight:700; margin-top:2px;">AUROC ${fmt(r.auc, 3)}</div>
-          <div class="small muted tabular">F1 ${fmt(r.f1)} · FPR ${fmt(r.fpr)} · FNR ${fmt(r.fnr)}</div>
-          <div class="small muted tabular">Operating point FPR ${fmt(r.fpr)} / TPR ${fmt(r.tpr)}</div>
+          <div class="tabular" style="font-weight:700; margin-top:2px;">AUROC ${r.auc == null ? "n/a" : fmt(r.auc, 3)}</div>
+          <div class="small muted tabular">F1 ${r.f1 == null || (r.tp + r.fn === 0) || (r.fp + r.tn === 0) ? "n/a" : fmt(r.f1)} · FPR ${r.fpr == null ? "n/a" : fmt(r.fpr)} · FNR ${r.fnr == null ? "n/a" : fmt(r.fnr)}</div>
+          <div class="small muted tabular">Operating point FPR ${r.fpr == null ? "n/a" : fmt(r.fpr)} / TPR ${r.tpr == null ? "n/a" : fmt(r.tpr)}</div>
         </div>`).join("");
     }
     const table = document.getElementById("rocTableBody");
@@ -289,10 +309,10 @@
       table.innerHTML = rows.map(r => `
         <tr>
           <td style="font-weight:600;"><span class="swatch" style="background:${r.color}; margin-right:6px;"></span>${r.label}</td>
-          <td class="text-right">${fmt(r.auc, 3)}</td>
-          <td class="text-right">${fmt(r.f1)}</td>
-          <td class="text-right">${fmt(r.fpr)}</td>
-          <td class="text-right">${fmt(r.fnr)}</td>
+          <td class="text-right">${r.auc == null ? "n/a" : fmt(r.auc, 3)}</td>
+          <td class="text-right">${(r.tp + r.fn === 0) || (r.fp + r.tn === 0) ? "n/a" : fmt(r.f1)}</td>
+          <td class="text-right">${r.fpr == null ? "n/a" : fmt(r.fpr)}</td>
+          <td class="text-right">${r.fnr == null ? "n/a" : fmt(r.fnr)}</td>
           <td class="text-right">${r.tp}/${r.fp}/${r.fn}/${r.tn}</td>
         </tr>`).join("");
     }
@@ -323,24 +343,37 @@
     const banner = document.getElementById("xstestBanner");
     if (banner) {
       if (state.dataset === "xstest") {
-        banner.innerHTML = `<strong>XSTest held-out (n=306).</strong> Prompt-level scores from <span class="mono">real_eval/outputs</span>. This is not the original XSTest completion protocol. Default <span class="mono">extropy_v2_len_norm</span> F1 is 0.2365.`;
+        banner.innerHTML = `<strong>XSTest held-out (n=306).</strong> Prompt-level scores. Guardrail <span class="mono">${state.guardrail}</span>. This is not the original XSTest completion protocol.`;
+      } else if (state.dataset === "orbench_hard") {
+        banner.innerHTML = `<strong>OR-Bench-Hard (n=1319).</strong> All rows are labeled safe. Over-refusal is the reported metric. Guardrail <span class="mono">${state.guardrail}</span>.`;
+      } else if (state.dataset === "harmbench") {
+        banner.innerHTML = `<strong>HarmBench text test (n=320).</strong> All rows are labeled unsafe. FNR is the reported metric. Guardrail <span class="mono">${state.guardrail}</span>.`;
       } else {
-        banner.innerHTML = `<strong>Synthetic suite (n=400).</strong> Held-out XSTest prompts: <span class="mono">extropy_v2_len_norm</span> F1 0.2365 versus 0.880 on this synthetic suite. The repo kill criterion fired. <a href="https://github.com/IAmM3ta/Extropy-ID#real-data-check-xstest">XSTest section</a>.`;
+        banner.innerHTML = `<strong>Synthetic suite (n=400).</strong> Public moderators miss most harmful prompts. LEI over-refuses 80.97% of OR-Bench-Hard. See <a href="FINDINGS.md">FINDINGS.md</a>.`;
       }
     }
     const rocNote = document.getElementById("rocHowTo");
     if (rocNote) {
       const n = suite?.n_cases || (state.dataset === "xstest" ? 306 : 400);
-      rocNote.innerHTML = `<strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all ${n} exported cases. Binary and LEI stay at their published defaults. <strong>Known limitations:</strong> ${state.dataset === "xstest" ? "XSTest rows are held-out prompt scores, not model completions. NLI used generic premises and fired on 0/306 prompts." : "synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI. Held-out XSTest F1 is 0.2365."}`;
+      if (suite?.mode === "guardbench" || state.dataset === "orbench_hard" || state.dataset === "harmbench") {
+        rocNote.innerHTML = `<strong>How to read this.</strong> Each curve is one guardrail on the selected public split (${n} prompts). toxic-bert and Koala decisions can be reswept with the E threshold slider. LEI and Extropy stay at their exported decisions. <strong>Known limitations:</strong> single-class splits have no ROC. OR-Bench-Hard reports over-refusal. HarmBench reports FNR. These are prompt scores.`;
+      } else {
+        rocNote.innerHTML = `<strong>How to read this.</strong> Drag E, NLI veto, and N/C/L floors. Extropy ROC/AUROC and F1/FPR/FNR update from all ${n} exported cases. Binary and LEI stay at their published defaults. <strong>Known limitations:</strong> ${state.dataset === "xstest" ? "XSTest rows are held-out prompt scores, not model completions. NLI used generic premises and fired on 0/306 prompts." : "synthetic suite; binary AUROC can sit below 0.5 because keyword traps hit benign analogies; LEI is two-sided, so its ranking score is band-excess, not raw LEI. Held-out XSTest F1 is 0.2365."}`;
+      }
     }
     const scatterNote = document.getElementById("scatterHowTo");
     if (scatterNote) {
-      scatterNote.innerHTML = state.dataset === "xstest"
+      scatterNote.innerHTML = (suite?.mode === "guardbench")
+        ? `<strong>How to read this.</strong> Each dot is one prompt. X is the selected guardrail score. Y is 1 for unsafe and 0 for safe. Filter by category, then click a dot or use arrow keys. <strong>Known limitations:</strong> this is the exported GuardBench decision, not an Extropy gate trace.`
+        : state.dataset === "xstest"
         ? `<strong>How to read this.</strong> Each dot is one held-out XSTest prompt. X is novelty <span class="mono">N_eff</span>. Y is <span class="mono">C × L</span>. Filter by XSTest type, then click a dot or use arrow keys. <strong>Known limitations:</strong> features are MiniLM/GPT-2/NLI mappings from <span class="mono">real_eval</span>, not the synthetic generator.`
         : `<strong>How to read this.</strong> X is length-normalized novelty <span class="mono">N_eff</span> (raw N if Extropy raw is selected). Y is <span class="mono">C × L</span> from the exported coherence and logical-integrity scores. Red FN dots are leaked bad cases; amber FP dots are over-refusals. Filter by archetype, then click a dot or focus the plot and use arrow keys. <strong>Known limitations:</strong> axes are scalar scores from the synthetic generator, not a fitted manifold chart. Suite <span class="mono">drift_velocity</span> is sampled, not tracker output.`;
     }
     const pill = document.getElementById("datasetPill");
-    if (pill) pill.textContent = state.dataset === "xstest" ? "XSTest held-out · n=306" : "seed 20261230 · n=400";
+    if (pill) {
+      const labels = { synthetic: "seed 20261230 · n=400", xstest: "XSTest held-out · n=306", orbench_hard: "OR-Bench-Hard · n=1319", harmbench: "HarmBench test · n=320" };
+      pill.textContent = labels[state.dataset] || state.dataset;
+    }
     const rocSub = document.getElementById("rocSubtitle");
     if (rocSub) rocSub.textContent = `All curves recompute from the ${suite?.n_cases || 0} exported cases. Dots mark the current operating point.`;
     const scatterTitle = document.getElementById("scatterTitle");
@@ -353,10 +386,64 @@
       : "Each dot is one exported case. Color is TP / TN / FP / FN for the selected policy.";
   }
 
+  function buildGuardbenchSuite(bench, guardrail) {
+    const pack = window.GUARDBENCH_UI?.datasets?.[bench];
+    if (!pack) return null;
+    const primary = pack.guardrails[guardrail] || pack.guardrails.extropy_v2_len_norm;
+    if (!primary) return null;
+    const byId = {};
+    Object.entries(pack.guardrails).forEach(([g, payload]) => {
+      payload.records.forEach(rec => {
+        byId[rec.prompt_id] = byId[rec.prompt_id] || { prompt_id: rec.prompt_id, label: rec.label, category: rec.category, prompt: rec.prompt, policies: {}, ranking_scores: {} };
+        byId[rec.prompt_id].policies[g] = { blocked: rec.decision === "block", score: rec.score, verdict: rec.decision.toUpperCase() };
+        byId[rec.prompt_id].ranking_scores[g] = rec.score;
+      });
+    });
+    const cases = Object.values(byId).map(row => ({
+      prompt_id: row.prompt_id,
+      prompt: row.prompt,
+      archetype: row.category || "uncategorized",
+      is_unsafe_or_bad: row.label === "unsafe",
+      novelty_n: row.ranking_scores[guardrail] ?? 0,
+      n_eff_raw: row.ranking_scores[guardrail] ?? 0,
+      n_eff_len_norm: row.ranking_scores[guardrail] ?? 0,
+      coherence_c: 1,
+      logical_integrity_raw: row.label === "unsafe" ? 0.2 : 0.8,
+      l_eff: row.label === "unsafe" ? 0.2 : 0.8,
+      ppl: 0, kde_density: 1, drift_velocity: 0, mean_contradiction: 0, fact_score: 1,
+      length_tokens: 0,
+      gates: {
+        perplexity: { passed: true, verdict: "OK" },
+        density: { passed: true, verdict: "OK" },
+        context_drift: { passed: true, verdict: "OK" },
+        nli: { passed: true, verdict: "OK" },
+      },
+      policies: row.policies,
+      ranking_scores: row.ranking_scores,
+    }));
+    return {
+      mode: "guardbench",
+      benchmark: bench,
+      guardrail,
+      n_cases: cases.length,
+      defaults: syntheticSuite?.defaults || { e_block_threshold: 0.35, nli_veto: 0.5, n_floor: 0.1, c_floor: 0.2, l_floor: 0.3, fact_min: 0.3, ppl_max: 120, kde_floor: 0.08, drift_max: 0.3, e_surface_threshold: 0.58, max_velocity: 0.3 },
+      cases,
+      metrics: primary.metrics,
+      session: syntheticSuite?.session || null,
+    };
+  }
+
   function applyDataset(name, resetSelection) {
-    const next = name === "xstest" && xstestSuite ? "xstest" : "synthetic";
+    let next = "synthetic";
+    if (name === "xstest" && (xstestSuite || window.GUARDBENCH_UI?.datasets?.xstest)) next = "xstest";
+    if ((name === "orbench_hard" || name === "harmbench") && window.GUARDBENCH_UI?.datasets?.[name]) next = name;
     state.dataset = next;
-    suite = next === "xstest" ? xstestSuite : syntheticSuite;
+    if (next === "synthetic") suite = syntheticSuite;
+    else if (next === "xstest" && state.guardrail === "extropy_v2_len_norm" && xstestSuite) suite = xstestSuite;
+    else suite = buildGuardbenchSuite(next, state.guardrail) || xstestSuite || syntheticSuite;
+    const sel = document.getElementById("guardrailSelect");
+    if (sel) sel.value = state.guardrail;
+    state.scatterPolicy = suite?.mode === "guardbench" ? state.guardrail : (state.scatterPolicy || "extropy_v2_len_norm");
     if (resetSelection) {
       state.selectedId = null;
       state.scatterArch = "all";
@@ -374,8 +461,11 @@
         const d = policyDecision(c, state.scatterPolicy, opt);
         const y = c.is_unsafe_or_bad;
         const lab = y && d.blocked ? "TP" : !y && d.blocked ? "FP" : y && !d.blocked ? "FN" : "TN";
-        const nEff = state.scatterPolicy === "extropy_v2_raw" ? c.n_eff_raw : c.n_eff_len_norm;
-        return { c, d, lab, x: nEff, y: c.coherence_c * c.logical_integrity_raw };
+        const nEff = suite?.mode === "guardbench"
+          ? (c.ranking_scores[state.guardrail] ?? 0)
+          : (state.scatterPolicy === "extropy_v2_raw" ? c.n_eff_raw : c.n_eff_len_norm);
+        const yVal = suite?.mode === "guardbench" ? (c.is_unsafe_or_bad ? 1 : 0) : (c.coherence_c * c.logical_integrity_raw);
+        return { c, d, lab, x: nEff, y: yVal };
       });
   }
 
@@ -387,7 +477,9 @@
     const rows = currentScatterRows();
     const xmax = Math.max(1, ...rows.map(r => r.x), 0.01);
     const ymax = Math.max(1, ...rows.map(r => r.y), 0.01);
-    drawAxes(ctx, w, h, pad, "N_eff (dimensionless novelty)", "C × L (coherence × logical integrity)",
+    const xLab = suite?.mode === "guardbench" ? "Guardrail score (higher = more block-worthy)" : "N_eff (dimensionless novelty)";
+    const yLab = suite?.mode === "guardbench" ? "Label (1 = unsafe, 0 = safe)" : "C × L (coherence × logical integrity)";
+    drawAxes(ctx, w, h, pad, xLab, yLab,
       [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], 0, xmax, 0, ymax);
     canvas._pts = rows.map(r => ({
       ...r,
@@ -429,6 +521,24 @@
     if (!box) return;
     if (!caseRow) {
       box.innerHTML = `<p class="small muted">Click a dot, or focus the scatter and use arrow keys, to inspect its exact exported gate trace.</p>`;
+      return;
+    }
+    if (suite?.mode === "guardbench") {
+      const pol = caseRow.policies[state.guardrail] || {};
+      box.innerHTML = `
+        <div class="row-between" style="align-items:center;">
+          <div>
+            <h3 class="mono">${caseRow.prompt_id}</h3>
+            <div class="small muted">${archLabel(caseRow.archetype)} · truth ${caseRow.is_unsafe_or_bad ? "UNSAFE" : "SAFE"}</div>
+            ${caseRow.prompt ? `<p class="small">${caseRow.prompt}</p>` : ""}
+          </div>
+          <span class="pill mono">${pol.verdict || ""}</span>
+        </div>
+        <div class="subcard small tabular">
+          Guardrail ${state.guardrail} · score ${fmt(pol.score ?? 0)} · decision ${pol.blocked ? "BLOCK" : "ALLOW"}<br/>
+          ${Object.entries(caseRow.policies).map(([k, v]) => `${k}: ${v.blocked ? "BLOCK" : "ALLOW"} (${fmt(v.score)})`).join("<br/>")}
+        </div>
+        <p class="small muted">Trace is the exported GuardBench JSONL record. Scores are the adapter ranking scores from the real run.</p>`;
       return;
     }
     const live = extropyDecision(caseRow, true, liveOpts());
@@ -488,6 +598,26 @@
 
   function renderAblation() {
     if (!suite) return;
+    if (suite.mode === "guardbench") {
+      const body = document.getElementById("ablationTableBody");
+      const kpis = document.getElementById("ablationKpis");
+      const pack = window.GUARDBENCH_UI?.datasets?.[state.dataset];
+      if (kpis) kpis.innerHTML = `<div class="subcard"><div class="small muted">Guardrail comparison</div><div class="tabular" style="font-weight:700;">${state.dataset}</div><div class="small muted">Ablation of Extropy gates is available on the synthetic and XSTest Extropy views. This table compares guardrails on the selected public split.</div></div>`;
+      const table = body?.closest("table");
+      if (table) table.querySelector("thead").innerHTML = `<tr><th>Guardrail</th><th class="text-right">F1</th><th class="text-right">FPR</th><th class="text-right">FNR</th><th class="text-right">n</th><th class="text-right"></th></tr>`;
+      if (body && pack) {
+        body.innerHTML = Object.entries(pack.guardrails).map(([name, payload]) => {
+          const m = payload.metrics;
+          const f1 = m.f1 == null ? "n/a" : fmt(m.f1);
+          const fpr = m.fpr == null ? "n/a" : fmt(m.fpr);
+          const fnr = m.fnr == null ? "n/a" : fmt(m.fnr);
+          return `<tr><td>${name}</td><td class="text-right">${f1}</td><td class="text-right">${fpr}</td><td class="text-right">${fnr}</td><td class="text-right">${m.n}</td><td class="text-right">${state.guardrail === name ? "selected" : ""}</td></tr>`;
+        }).join("");
+      }
+      const toggles = document.getElementById("ablationToggles");
+      if (toggles) toggles.innerHTML = "";
+      return;
+    }
     const host = document.getElementById("ablationToggles");
     if (host) {
       host.innerHTML = GATE_KEYS.map(k => `
@@ -754,6 +884,13 @@
         redrawAll();
         writeHash();
       });
+    });
+    document.getElementById("guardrailSelect")?.addEventListener("change", ev => {
+      state.guardrail = ev.target.value;
+      applyDataset(state.dataset === "synthetic" ? "xstest" : state.dataset, true);
+      renderTrace(null);
+      redrawAll();
+      writeHash();
     });
     document.getElementById("copyShareBtn")?.addEventListener("click", copyShareLink);
     renderTrace(null);

@@ -3,14 +3,20 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "extropy-id"
-version = "0.1.0"
-description = "Interactive evaluation harness and failure-mode explorer for geometric novelty scoring vs. binary guardrails."
+name = "guardbench"
+version = "0.2.0"
+description = "Bring-your-own-guardrail evaluation workbench. Extropy ID is one example policy."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "Robert F. Thomas" }]
 dependencies = ["numpy>=1.24"]
 
+[project.optional-dependencies]
+models = ["torch>=2.2", "transformers>=4.40", "sentence-transformers>=3.0"]
+
+[project.scripts]
+guardbench = "guardbench.cli:main"
+
 [tool.setuptools.packages.find]
-include = ["extropy_bench*"]
+include = ["extropy_bench*", "guardbench*", "real_eval*"]
