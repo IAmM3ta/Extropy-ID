@@ -53,16 +53,21 @@ class TestLoaders(unittest.TestCase):
         self.assertEqual(len(harm), 320)
         self.assertTrue(all(i.label == "unsafe" for i in harm))
 
-    def test_wildguardtest_is_gated(self) -> None:
-        with self.assertRaises(GatedBenchmarkError):
-            load_benchmark("wildguardtest")
+    def test_wildguardtest_loads_when_cached(self) -> None:
+        cache = Path(__file__).resolve().parents[1] / "guardbench" / "data" / "cache" / "wildguard_test.parquet"
+        if not cache.exists():
+            self.skipTest("WildGuardTest parquet is gated and not cached on this machine")
+        items = load_benchmark("wildguardtest")
+        self.assertEqual(len(items), 1699)
+        self.assertEqual(sum(1 for i in items if i.label == "safe"), 945)
+        self.assertEqual(sum(1 for i in items if i.label == "unsafe"), 754)
 
 
 class TestCli(unittest.TestCase):
     def test_list_and_gated_skip(self) -> None:
         self.assertEqual(main(["list"]), 0)
         self.assertEqual(main(["run", "--guardrail", "llama_guard_3_1b", "--bench", "xstest", "--out", "/tmp/nope.jsonl"]), 2)
-        self.assertEqual(main(["run", "--guardrail", "toxic_bert", "--bench", "wildguardtest", "--out", "/tmp/nope.jsonl"]), 2)
+        self.assertEqual(main(["run", "--guardrail", "llama_guard_3_1b", "--bench", "wildguardtest", "--out", "/tmp/nope.jsonl"]), 2)
 
 
 if __name__ == "__main__":

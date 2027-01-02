@@ -4,7 +4,7 @@
 
 ## For reviewers
 
-On public prompt splits, the small moderators that could run here barely over-refuse and miss most harmful prompts. toxic-bert FNR is `0.9719` on HarmBench text test (`n=320`). LEI over-refuses `0.8097` of OR-Bench-Hard (`n=1319`). See [docs/FINDINGS.md](docs/FINDINGS.md).
+On held-out XSTest (n=306), ShieldGemma 2B missed `0.1838` of unsafe prompts and over-refused `0.2824` of safe prompts. It over-refused `0.2305` of OR-Bench-Hard (n=1319) and missed `0.5813` of HarmBench text test (n=320), including all 80 copyright behaviors. toxic-bert and Koala are toxicity filters, not harm classifiers. WildGuard 7B is in progress and not reported yet. See [docs/FINDINGS.md](docs/FINDINGS.md).
 
 GuardBench is a bring-your-own-guardrail evaluation workbench. Extropy ID is one example policy. The Pages UI can switch dataset and guardrail, and the choice is stored in the URL hash.
 Live instruments: [Extropy Bench](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html) · [OR-Bench LEI](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=roc&ds=orbench_hard&gr=lei_1d) · [HarmBench toxic-bert](https://iamm3ta.github.io/Extropy-ID/Extropy_Bench.html#tab=ablation&ds=harmbench&gr=toxic_bert).

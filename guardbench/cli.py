@@ -46,6 +46,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     if guardrail not in GUARDRAILS:
         print(f"Unknown guardrail {guardrail}", file=sys.stderr)
         return 2
+    if GUARDRAILS[guardrail].get("kind") == "script":
+        print(f"Guardrail {guardrail} runs through its own script, not this CLI: {GUARDRAILS[guardrail]['notes']}", file=sys.stderr)
+        return 2
     if GUARDRAILS[guardrail]["gated"]:
         print(f"SKIPPED guardrail {guardrail}: {GUARDRAILS[guardrail]['notes']}", file=sys.stderr)
         return 2

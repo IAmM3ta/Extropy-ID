@@ -2,7 +2,6 @@
   "benchmark": "harmbench",
   "guardrail": "koala_text_moderation",
   "n": 320,
-  "limit": 0,
   "metrics": {
     "n": 320,
     "n_safe": 0,
@@ -134,5 +133,5 @@
     "n_boot": 500,
     "bootstrap_seed": 42
   },
-  "output": "/workspace/reports/guardbench/harmbench__koala_text_moderation.jsonl"
+  "output": "reports/guardbench/harmbench__koala_text_moderation.jsonl"
 }

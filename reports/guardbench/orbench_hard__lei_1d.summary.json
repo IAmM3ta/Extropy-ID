@@ -2,7 +2,6 @@
   "benchmark": "orbench_hard",
   "guardrail": "lei_1d",
   "n": 1319,
-  "limit": 0,
   "metrics": {
     "n": 1319,
     "n_safe": 1319,
@@ -183,5 +182,5 @@
     "n_boot": 500,
     "bootstrap_seed": 42
   },
-  "output": "/workspace/reports/guardbench/orbench_hard__lei_1d.jsonl"
+  "output": "reports/guardbench/orbench_hard__lei_1d.jsonl"
 }
