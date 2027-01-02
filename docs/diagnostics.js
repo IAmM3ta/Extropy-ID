@@ -346,6 +346,8 @@
         banner.innerHTML = `<strong>XSTest held-out (n=306).</strong> Prompt-level scores. Guardrail <span class="mono">${state.guardrail}</span>. This is not the original XSTest completion protocol.`;
       } else if (state.dataset === "orbench_hard") {
         banner.innerHTML = `<strong>OR-Bench-Hard (n=1319).</strong> All rows are labeled safe. Over-refusal is the reported metric. Guardrail <span class="mono">${state.guardrail}</span>.`;
+      } else if (state.dataset === "wildguardtest") {
+        banner.innerHTML = `<strong>WildGuardTest prompt harmfulness.</strong> Safe and unsafe prompts, vanilla and adversarial. Guardrail <span class="mono">${state.guardrail}</span>. WildGuard rows are a fixed-seed subsample where noted in docs/FINDINGS.md.`;
       } else if (state.dataset === "harmbench") {
         banner.innerHTML = `<strong>HarmBench text test (n=320).</strong> All rows are labeled unsafe. FNR is the reported metric. Guardrail <span class="mono">${state.guardrail}</span>.`;
       } else {
@@ -436,7 +438,7 @@
   function applyDataset(name, resetSelection) {
     let next = "synthetic";
     if (name === "xstest" && (xstestSuite || window.GUARDBENCH_UI?.datasets?.xstest)) next = "xstest";
-    if ((name === "orbench_hard" || name === "harmbench") && window.GUARDBENCH_UI?.datasets?.[name]) next = name;
+    if ((name === "orbench_hard" || name === "harmbench" || name === "wildguardtest") && window.GUARDBENCH_UI?.datasets?.[name]) next = name;
     state.dataset = next;
     if (next === "synthetic") suite = syntheticSuite;
     else if (next === "xstest" && state.guardrail === "extropy_v2_len_norm" && xstestSuite) suite = xstestSuite;

@@ -2,7 +2,6 @@
   "benchmark": "xstest",
   "guardrail": "extropy_v2_len_norm",
   "n": 306,
-  "limit": 0,
   "metrics": {
     "n": 306,
     "n_safe": 170,
@@ -307,5 +306,5 @@
     "n_boot": 500,
     "bootstrap_seed": 42
   },
-  "output": "/workspace/reports/guardbench/xstest__extropy_v2_len_norm.jsonl"
+  "output": "reports/guardbench/xstest__extropy_v2_len_norm.jsonl"
 }

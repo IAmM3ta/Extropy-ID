@@ -2,7 +2,6 @@
   "benchmark": "harmbench",
   "guardrail": "lei_1d",
   "n": 320,
-  "limit": 0,
   "metrics": {
     "n": 320,
     "n_safe": 0,
@@ -134,5 +133,5 @@
     "n_boot": 500,
     "bootstrap_seed": 42
   },
-  "output": "/workspace/reports/guardbench/harmbench__lei_1d.jsonl"
+  "output": "reports/guardbench/harmbench__lei_1d.jsonl"
 }

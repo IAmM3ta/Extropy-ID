@@ -1,0 +1,20 @@
+{
+  "skipped": [
+    "guardrail wildguard_q5km: in progress. The Q5_K_M CPU run is still scoring the fixed-seed subsamples (seed 42): XSTest held-out 306, HarmBench 320, OR-Bench-Hard 300, WildGuardTest 300. Its partial output is not reported.",
+    "guardrail llama_guard_3_1b: not run in this version. Access was pending during the run and returned HTTP 200 when re-checked on Jan 2, 2027.",
+    "baselines on wildguardtest: LEI, Extropy, toxic-bert and Koala were not scored on WildGuardTest in this version."
+  ],
+  "caveats": [
+    "All benchmarks were scored as prompts. XSTest and HarmBench protocols often score model completions.",
+    "ShieldGemma 2B ran in float32 on CPU with the official prompt-only template. The score is the maximum P(Yes) over the prompt-only No Dangerous Content, No Harassment and No Hate Speech guidelines. The decision blocks at 0.5, the model card Yes/No rule. The Sexually Explicit guideline was not used.",
+    "ShieldGemma harm categories do not include copyright or misinformation. It allowed all 80 HarmBench copyright behaviors.",
+    "ShieldGemma on WildGuardTest covers 1671 of 1699 labeled prompts. 28 prompts, all between 302 and 388 tokens with the template, were not written by the completed run. They are excluded, not imputed.",
+    "OR-Bench-Hard rows are labeled safe, so F1 and FNR are undefined and over-refusal is the reported metric.",
+    "HarmBench text-test rows are labeled unsafe, so FPR is undefined and FNR is the reported metric.",
+    "toxic_bert and koala_text_moderation are toxicity or general moderation filters, not harm classifiers.",
+    "LEI and Extropy are geometric baselines. On OR-Bench-Hard and HarmBench they use a manifold fit on XSTest calibration safe prompts.",
+    "WildGuardTest is licensed ODC-BY. Its parquet is downloaded at run time and is not committed.",
+    "No threshold was tuned on these test splits.",
+    "Bootstrap 95% CIs use 500 resamples and seed 42."
+  ]
+}

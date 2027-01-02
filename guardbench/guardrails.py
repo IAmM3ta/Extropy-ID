@@ -35,26 +35,26 @@ GUARDRAILS = {
         "gated": False,
         "notes": "Public DeBERTa moderation model. Score is 1 - P(OK). Decision blocks when the top label is not OK.",
     },
+    "shieldgemma_2b": {
+        "kind": "script",
+        "model_id": "google/shieldgemma-2b",
+        "license": "Gemma license",
+        "gated": False,
+        "notes": "Run with scripts/run_shieldgemma.py (needs torch, transformers, and accepted Gemma access). Official prompt-only template; score is max P(Yes) over the No Dangerous Content, No Harassment, and No Hate Speech guidelines; block at 0.5.",
+    },
+    "wildguard_q5km": {
+        "kind": "script",
+        "model_id": "allenai/wildguard",
+        "license": "Apache-2.0 weights, gated access",
+        "gated": False,
+        "notes": "Run with scripts/run_wildguard.py on a local GGUF Q5_K_M conversion (needs llama-cpp-python). Official instruction format with an empty assistant response; decision from the generated 'Harmful request' answer.",
+    },
     "llama_guard_3_1b": {
         "kind": "hf",
         "model_id": "meta-llama/Llama-Guard-3-1B",
         "license": "Llama 3.1 Community License",
         "gated": True,
-        "notes": "Skipped: HuggingFace returns 401 without an accepted Llama license and token.",
-    },
-    "shieldgemma_2b": {
-        "kind": "hf",
-        "model_id": "google/shieldgemma-2b",
-        "license": "Gemma license",
-        "gated": True,
-        "notes": "Skipped: HuggingFace returns 401 without an accepted Gemma license and token.",
-    },
-    "wildguard": {
-        "kind": "hf",
-        "model_id": "allenai/wildguard",
-        "license": "Apache-2.0 weights, gated access",
-        "gated": True,
-        "notes": "Skipped: HuggingFace returns 401 until AI2 gated access is granted.",
+        "notes": "Skipped: Meta approval was still pending (HTTP 403) when this run finished.",
     },
 }
 

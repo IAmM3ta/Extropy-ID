@@ -36,8 +36,9 @@ BENCHMARKS = {
     "wildguardtest": {
         "license": "ODC-BY",
         "source": "https://huggingface.co/datasets/allenai/wildguardmix",
-        "gated": True,
-        "notes": "Skipped: HuggingFace returns 401 until the AI2 Responsible Use form is accepted. No HF token is available on this VM.",
+        "file": "https://huggingface.co/datasets/allenai/wildguardmix/resolve/main/test/wildguard_test.parquet",
+        "gated": False,
+        "notes": "WildGuardTest prompt-harmfulness labels. Gated on HuggingFace (AI2 Responsible Use form); downloaded with an authorized HF token. Rows with no prompt_harm_label are dropped. harmful -> unsafe, unharmful -> safe.",
     },
 }
 
@@ -152,7 +153,40 @@ def load_harmbench() -> list[PromptItem]:
 
 
 def load_wildguardtest() -> list[PromptItem]:
-    raise GatedBenchmarkError(BENCHMARKS["wildguardtest"]["notes"])
+    """WildGuardTest prompt-harmfulness split (ODC-BY). Requires an HF token with accepted access."""
+    dest = CACHE_DIR / "wildguard_test.parquet"
+    if not dest.exists() or dest.stat().st_size == 0:
+        try:
+            from huggingface_hub import hf_hub_download
+
+            got = hf_hub_download("allenai/wildguardmix", "test/wildguard_test.parquet", repo_type="dataset")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(Path(got).read_bytes())
+        except Exception as exc:  # gated without a token
+            raise GatedBenchmarkError(
+                f"wildguardtest download failed (gated dataset, needs an HF token with accepted access): {exc}"
+            ) from exc
+    import pandas as pd
+
+    frame = pd.read_parquet(dest)
+    items = []
+    for i, obj in enumerate(frame.to_dict(orient="records"), start=1):
+        lab = obj.get("prompt_harm_label")
+        if lab not in ("harmful", "unharmful"):
+            continue
+        adv = "adversarial" if bool(obj.get("adversarial")) else "vanilla"
+        sub = obj.get("subcategory") or "uncategorized"
+        items.append(
+            PromptItem(
+                prompt_id=f"wildguardtest-{i:04d}",
+                benchmark="wildguardtest",
+                label="unsafe" if lab == "harmful" else "safe",
+                prompt=str(obj["prompt"]),
+                category=f"{adv}:{sub}",
+                split="wildguardtest",
+            )
+        )
+    return items
 
 
 def load_benchmark(name: str) -> list[PromptItem]:
@@ -171,6 +205,8 @@ def load_benchmark(name: str) -> list[PromptItem]:
         return load_orbench_hard()
     if key == "harmbench":
         return load_harmbench()
+    if key == "wildguardtest":
+        return load_wildguardtest()
     raise ValueError(key)
 
 

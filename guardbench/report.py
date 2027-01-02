@@ -36,6 +36,28 @@ def render_report(summary: dict[str, Any]) -> str:
             f"<td>{_fmt(row.get('over_refusal'))}</td>"
             "</tr>"
         )
+    matched_rows = []
+    for row in summary.get("matched_to_wildguard_prompts", []):
+        matched_rows.append(
+            "<tr>"
+            f"<td>{html.escape(row['benchmark'])}</td>"
+            f"<td>{html.escape(row['guardrail'])}</td>"
+            f"<td>{row['n']}</td>"
+            f"<td>{_fmt(row.get('f1'))}</td>"
+            f"<td>{_ci(row.get('fpr_ci95'))}</td>"
+            f"<td>{_ci(row.get('fnr_ci95'))}</td>"
+            f"<td>{_fmt(row.get('over_refusal'))}</td>"
+            "</tr>"
+        )
+    matched_html = ""
+    if matched_rows:
+        matched_html = (
+            "<h2>Same prompts as the WildGuard run</h2>"
+            "<p class='muted'>Each guardrail restricted to the prompt ids WildGuard scored on that benchmark.</p>"
+            "<table><thead><tr><th>Benchmark</th><th>Guardrail</th><th>n</th><th>F1</th><th>FPR / over-refusal [95% CI]</th><th>FNR [95% CI]</th><th>Over-refusal</th></tr></thead><tbody>"
+            + "".join(matched_rows)
+            + "</tbody></table>"
+        )
     skipped = "".join(f"<li>{html.escape(s)}</li>" for s in summary.get("skipped", []))
     caveats = "".join(f"<li>{html.escape(s)}</li>" for s in summary.get("caveats", []))
     payload = html.escape(json.dumps(summary, indent=2))
@@ -62,6 +84,7 @@ def render_report(summary: dict[str, Any]) -> str:
       {''.join(rows)}
     </tbody>
   </table>
+  {matched_html}
   <h2>Skipped</h2>
   <ul>{skipped or "<li>None</li>"}</ul>
   <h2>Caveats</h2>
